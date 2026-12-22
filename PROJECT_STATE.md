@@ -1,12 +1,12 @@
 # AulaCore — estado del proyecto
 
-**Corte:** 21 de diciembre de 2026  
+**Corte:** 22 de diciembre de 2026
 **Referencia de arquitectura/dominio:** `AGENT_INSTRUCTIONS.md`
 
 ## Resumen
 
 - Completados los Módulos 1–8, la capa SaaS y el Centro de Notificaciones con Web Push/PWA.
-- Verificación más reciente: `C:\xampp\php\php.exe artisan test --compact` — **91 tests, 1.470 aserciones, todo verde** (SQLite `:memory:`).
+- Verificación más reciente: `C:\xampp\php\php.exe artisan test --compact` — **97 tests, 1.504 aserciones, todo verde** (SQLite `:memory:`).
 - `phpunit.xml` fuerza `DB_CONNECTION=sqlite` y `DB_DATABASE=:memory:`. Las pruebas no borran ni migran la BD XAMPP.
 - `.env` local apunta a MySQL `sis_institucional`. Esa BD de desarrollo quedó intacta. El recorrido E2E se hizo en el esquema separado `sis_gestion_qa_20261217_ola2`, que conserva datos de QA.
 - Web Push usa `minishlink/web-push`, `config/webpush.php`, `public/sw.js`, `public/manifest.webmanifest` y `SendNotificationPush`. Para enviar push real configura VAPID y deja un worker en ejecución.
@@ -142,6 +142,12 @@ Resumen de acceso probado: todos pueden abrir Dashboard y Notificaciones; Direcc
 - Añadidos `app/Console/Commands/SyncRbacCommand.php` (`aulacore:sync-rbac`) y `tests/Feature/SyncRbacCommandTest.php`. El comando reutiliza `RolePermissionCatalog`, permite `--institution`, `--dry-run` y `--mode=additive`; crea permisos faltantes del catálogo y agrega pivotes sin revocar permisos existentes ni personalizados.
 - Creado `docs/COPILOT_HANDOFF.md` con mapa real, secuencia segura de upgrade, backlog priorizado por vertical slices y reglas de oro. `.github/copilot-instructions.md` enlaza el handoff y registra invariantes v1.1.
 - Verificación: prueba dirigida **1 test / 11 aserciones** y suite completa **91 tests / 1.470 aserciones** en SQLite `:memory:`; `php -l` pasó para los dos PHP nuevos/editados. No se ejecutaron migraciones ni seeders MySQL; `.env` y `sis_institucional` permanecen intactos.
+
+## Slice 1 — Recuperación de contraseña (completado, 22-12-2026)
+
+- Rutas públicas guest con límites antiabuso, respuestas neutrales ante correo inexistente/inactivo, notificación AulaCore en cola con token y expiración configurada, y restablecimiento solo para cuentas activas, con política segura, rotación de `remember_token`, token de un uso y auditoría `RECUPERACION_CONTRASENA`.
+- Vistas mantienen el diseño del login y CSP nonce; `public/js/auth/password-reset.js` usa `AppCore` para feedback y errores 422 con fallback HTML. Se reutilizó `password_reset_tokens`; no se añadieron migraciones.
+- Verificado: **97 tests / 1.504 aserciones**, `view:cache`, `php -l` en PHP nuevo/modificado y `node --check` del JS nuevo. No se modificó `.env`, ni se ejecutó `db:seed`, ni se tocó `sis_institucional`.
 
 ## Cierre comercial v1.0
 
