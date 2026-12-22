@@ -1,0 +1,170 @@
+# AulaCore — estado del proyecto
+
+**Corte:** 21 de diciembre de 2026  
+**Referencia de arquitectura/dominio:** `AGENT_INSTRUCTIONS.md`
+
+## Resumen
+
+- Completados los Módulos 1–8, la capa SaaS y el Centro de Notificaciones con Web Push/PWA.
+- Verificación más reciente: `C:\xampp\php\php.exe artisan test --compact` — **91 tests, 1.470 aserciones, todo verde** (SQLite `:memory:`).
+- `phpunit.xml` fuerza `DB_CONNECTION=sqlite` y `DB_DATABASE=:memory:`. Las pruebas no borran ni migran la BD XAMPP.
+- `.env` local apunta a MySQL `sis_institucional`. Esa BD de desarrollo quedó intacta. El recorrido E2E se hizo en el esquema separado `sis_gestion_qa_20261217_ola2`, que conserva datos de QA.
+- Web Push usa `minishlink/web-push`, `config/webpush.php`, `public/sw.js`, `public/manifest.webmanifest` y `SendNotificationPush`. Para enviar push real configura VAPID y deja un worker en ejecución.
+- Ola 3B-1 completada: portal de solo lectura para Familia/Estudiante con notas/libreta imprimible, asistencia y cuenta privada para apoderados. `FamilyStudentPortalTest` cubre multi-hijo, anti-IDOR, gates de plan y carga sin lazy loading.
+- Ola 3B-2 completada: Analítica Avanzada con cuatro bloques agregados, filtros multi-tenant y exportación CSV segura; `analitica_avanzada` está habilitada para Pro y Enterprise.
+- Ola 3C completada: precisión de cuotas, tablas más legibles, vacíos orientativos, textos de negocio, modales limpios y contraste revisado en paletas claras, modo oscuro e impresión.
+
+## Comandos XAMPP (PowerShell)
+
+Inicia MySQL/MariaDB desde el panel de XAMPP. Desde la raíz del proyecto:
+
+```powershell
+& 'C:\xampp\php\php.exe' artisan serve --host=127.0.0.1 --port=8000
+& 'C:\xampp\php\php.exe' artisan queue:work --tries=3 --timeout=120
+& 'C:\xampp\php\php.exe' artisan test
+```
+
+`artisan test` usa SQLite en memoria por configuración de PHPUnit. No uses `migrate:fresh` contra `sis_institucional`.
+
+## Módulos implementados
+
+1. Multi-sede, institución, año escolar y períodos.
+2. Usuarios, RBAC, talento humano, capacitaciones.
+3. Estructura EBR, currículo, secciones, cuadro de horas y asignaciones.
+4. Estudiantes, familias, matrículas y movimientos.
+5. Escalas, criterios, calificaciones, consolidación y asistencia.
+6. Comunicados, Agenda Digital y Chat auditado.
+7. Tesorería, cuotas, caja, pagos, comprobantes y egresos.
+8. Auditoría del sistema y alertas deterministas de riesgo.
+9. Capa SaaS: planes/suscripciones, cuotas, contexto multi-tenant y suspensión/vencimiento.
+10. Notificaciones in-app, suscripciones push, Service Worker y manifest PWA.
+
+## Mapa del código
+
+### Modelos (agrupados por dominio)
+
+- **Institución/SaaS/seguridad:** `Institucion`, `Sede`, `AnioEscolar`, `PeriodoEvaluacion`, `PlanSuscripcion`, `SuscripcionInstitucion`, `User`, `Role`, `Permission`, `PersonalInstitucional`, `PersonalCapacitacion`.
+- **Académica:** `NivelEducativo`, `Grado`, `Seccion`, `AreaCurricular`, `MallaCurricular`, `Competencia`, `CriterioEvaluacion`, `AsignacionDocente`, `HorarioClase`.
+- **Estudiantes/matrícula:** `Estudiante`, `Apoderado`, `EstudianteApoderado`, `Matricula`, `MovimientoMatricula`.
+- **Evaluación:** `EscalaCalificacion`, `CalificacionDetalle`, `CalificacionCompetenciaPeriodo`, `CalificacionFinalArea`, `Asistencia`.
+- **Tesorería:** `ConceptoCobro`, `CuentaPorCobrar`, `CajaChica`, `PagoRecibo`, `PagoDetalle`, `ComprobanteElectronico`, `LoteConciliacionBancaria`, `ProveedorEgreso`.
+- **Social/notificaciones/auditoría:** `AgendaEventoIncidencia`, `ComunicadoNoticia`, `ChatConversacion`, `ChatParticipante`, `ChatMensaje`, `AuditoriaSistema`, `AlertaRiesgoEstudiantil`, `NotificacionUsuario`, `PushSubscription`.
+
+### Servicios y seguridad
+
+- Contexto/planes: `app/Services/InstitutionalContextService.php`, `app/Services/Institutional/PlanFeatureAccess.php`.
+- Negocio clave: `app/Services/Institutional/{AnioEscolarService,InstitutionConfigurationService,PersonalService,RoleManagementService,SedeService}.php`; `app/Services/Academic/Academic{Structure,Section,Curriculum,Assignment}Service.php`; `app/Services/Enrollment/{StudentService,EnrollmentService}.php`; `app/Services/Evaluation/EvaluationService.php`.
+- Integraciones: `app/Services/Treasury/TreasuryService.php`, `app/Services/Social/SocialService.php`, `app/Services/Saas/SaasAdminService.php`, `app/Services/Audit/AuditLogger.php`, `app/Services/Notifications/NotificationCenterService.php`, `app/Services/Risk/RiskAlertService.php`.
+- Portal Familia/Estudiante: `app/Services/Portal/PortalService.php`, `app/Policies/PortalPolicy.php`, `app/Http/Controllers/Portal/PortalController.php`; Requests y Resources en `app/Http/{Requests,Resources}/Portal/`.
+- Analítica: `app/Services/Analytics/AnalyticsService.php`, `app/Policies/AnalyticsPolicy.php`, `app/Http/Controllers/Analytics/AnalyticsController.php`, `app/Http/Requests/Analytics/AnalyticsFilterRequest.php`, `app/Http/Resources/Analytics/AnalyticsDashboardResource.php`.
+- Middlewares (`bootstrap/app.php`): `SetInstitutionalContext`, `EnsurePlanFeature`, `EnsureSuperAdmin`.
+- Policies: `InstitucionPolicy`, `AcademicRecordPolicy`, `StudentRecordPolicy`, `EvaluationPolicy`, `PersonalInstitucionalPolicy`, `RolePolicy`, `TreasuryPolicy`, `SocialPolicy`, `AuditPolicy`, `RiskAlertPolicy`, `PortalPolicy`, `AnalyticsPolicy`.
+- Validación/API: Requests en `app/Http/Requests/{Academic,Audit,Auth,Context,Enrollment,Evaluation,Institutional,Notifications,Risk,Saas,Social,Treasury}`; Resources bajo `app/Http/Resources/` por dominio.
+- Rutas web en `routes/web.php`; comandos, incluido `push:generate-vapid`, en `routes/console.php`.
+
+### Interfaz
+
+- Base: `resources/views/layouts/app.blade.php`, `resources/views/auth/login.blade.php`, `resources/views/dashboard.blade.php`, `resources/views/components/appearance-menu.blade.php`.
+- Vistas principales: `resources/views/{institutional,academic,administration,treasury,social,notifications,saas,portal,analytics}/`.
+- CSS/JS global: `public/css/app.css`, `public/js/app-core.js`.
+- JS por dominio: `public/js/{institutional,academic,enrollment,evaluation,treasury,social,notifications,audit,risk,saas,portal,analytics}/`.
+- Push/PWA: `public/sw.js`, `public/manifest.webmanifest`, `public/icons/`, `config/webpush.php`, `app/Jobs/SendNotificationPush.php`.
+
+## SaaS: límites y acceso
+
+| Plan | Límites base | Funciones clave |
+|---|---:|---|
+| Básico | 1 sede, 800 estudiantes, 5.120 MB | Institucional, académica, matrícula y comunicados; sin marca blanca. |
+| Pro | 5 sedes, 5.000 estudiantes, 20.480 MB | Básico + asistencia, tesorería, Agenda, Chat, Analítica Avanzada; marca blanca. |
+| Enterprise | 50 sedes, 25.000 estudiantes, 102.400 MB | Pro + alertas de riesgo y `asistente_ia` (este último aún sin módulo funcional); marca blanca. |
+
+- Los valores aplicables pueden sobreescribirse en `limites_override_json` de la suscripción.
+- `EnsurePlanFeature`/`PlanFeatureAccess` controlan el acceso. Comunicados se habilitan en planes activos; agenda, chat, asistencia, tesorería y analítica avanzada requieren Pro/Enterprise; alertas de riesgo, Enterprise.
+- Suscripción `suspendida` o vencida: tenant redirigido a `/suscripcion/estado`; solicitudes JSON reciben `403`. Logout sigue habilitado. SuperAdmin SaaS conserva acceso para reactivar.
+- SuperAdmin (`es_superadmin=true`) tiene bypass administrativo global y no necesita registro de personal. Rutas `/saas/*` requieren `superadmin.only`.
+
+## Perfiles demo
+
+Contraseña compartida por el seeder: **`Demo2026!`**. En login se admite correo o número de documento.
+
+| Perfil | Correo | DNI/documento | Rol |
+|---|---|---:|---|
+| SuperAdmin SaaS | `superadmin@sistema.pe` | `70000001` | `superadmin_saas`, `es_superadmin=true` |
+| Dirección | `director@innova-ebr.demo` | `71234567` | `promotor_director` |
+| Coordinación | `coordinacion@innova-ebr.demo` | `73456709` | `coordinador_academico` |
+| Docente | `docente@innova-ebr.demo` | `72345678` | `docente` |
+| Tesorería | `tesoreria@innova-ebr.demo` | `73456710` | `administrativo_tesoreria` |
+| Apoderada Rosa | `rosa.ramos@familia.innova-ebr.demo` | `41456701` | `padre_apoderado` |
+| Estudiante Luciana | `estudiante.luciana@innova-ebr.demo` | `73456703` | `estudiante` |
+
+Resumen de acceso probado: todos pueden abrir Dashboard y Notificaciones; Dirección tiene gestión institucional; Coordinación acceso institucional/académico autorizado; Docente opera evaluación/asistencia y Social permitido; Tesorería usa tesorería, lee comunicados y participa en chats administrativos/internos; familia y estudiante tienen acceso Social limitado. Feature Tests cubren las respuestas `200/403`, aislamiento tenant y gates HTML/JSON.
+
+## Backlog acordado — Ola 3
+
+1. **Ola 3A — QA no funcional (completada, 18-12-2026)**
+   - `Model::preventLazyLoading(! app()->isProduction())` activo; los listados probados y la suite completa pasan sin `LazyLoadingViolationException` ni N+1 reproducibles.
+   - Ejecutado `EXPLAIN` MySQL/MariaDB en `sis_gestion_qa_20261217_ola2` para matrículas/morosidad, matriz/notas/consolidados, asistencia, deuda vencida, comprobantes/egresos, notificaciones, auditoría y alertas. Añadidos `ix_cpe_fecha_pago` e `ix_aud_global_fecha`; cambiados filtros de fecha no sargables por rangos/igualdad y comprobantes a join por sede/pago. Los planes con `type=ALL` restantes corresponden a tablas QA de 3–14 filas y tienen índices utilizables a escala.
+   - Registrado `SecurityHeaders`; rate limits por identificador + IP en login y límites dedicados para suscripción push, notificación de prueba y escaneo de riesgo. Defaults de sesión: `http_only=true`, `same_site=lax`; HSTS solo bajo HTTPS. JSON sin traza ni ruta de archivo con `APP_DEBUG=false`.
+   - Barrido case-sensitive: 221 archivos PHP, 32 Blade, 29 assets públicos y 4 iconos del manifest; sin discrepancias. `composer dump-autoload --optimize --strict-psr`, `php -l` en 298 archivos y `node --check` en 26 scripts JS pasaron; Blade compiló correctamente.
+   - Verificación final aislada en SQLite `:memory:`: **52 tests, 1.033 aserciones**. Migración de índices aplicada únicamente al esquema MySQL QA; `.env` y `sis_institucional` intactos.
+2. **Ola 3B — funcionalidades comerciales**
+   - **3B-1 — Portal de solo lectura para Familia/Estudiante: completada (18-12-2026).** Rutas `/portal/notas`, `/portal/notas/{matricula}/libreta`, `/portal/asistencia`, `/portal/estado-cuenta` y ticket de comprobante. Verificación final: 59 tests / 1.087 aserciones; validación visual en MySQL QA con Rosa y Luciana. No se crearon migraciones.
+   - **3B-2 — Analítica Avanzada: completada (18-12-2026).** Rutas `/analitica`, `/analitica/datos` y `/analitica/exportar`; cuatro bloques agregados SQL portables (rendimiento, asistencia, tesorería, matrícula/compromiso/riesgo), filtros tenant-scoped, exportación CSV con BOM y neutralización de fórmulas, Chart.js sensible a paletas/tema. `analitica_avanzada` disponible en Pro/Enterprise, solo Dirección/Coordinación/SuperAdmin. `AdvancedAnalyticsTest` cubre planes/roles, aislamiento, bloques SQLite, CSV y filtros vacíos. Suite final: **66 tests / 1.311 aserciones**; validación en navegador con MySQL QA, paletas Ámbar/Esmeralda, modo oscuro, filtros y descarga CSV; consola sin errores ni advertencias. Sin migraciones nuevas; `sis_institucional` intacta.
+3. **Ola 3C — estandarización UI/UX (completada, 18-12-2026)**
+   - Cuotas: `QuotaUsage` muestra `0%`, `< 1%` o porcentajes legibles; conserva valor exacto para accesibilidad y una franja visible mínima. `QuotaUsageTest` cubre cero, menos de uno y porcentaje regular.
+   - Tablas: tipografía, interlineado, relleno, cabeceras y controles DataTables normalizados; Estudiantes, Matrículas, Tesorería, Auditoría y Panel SaaS agrupan datos secundarios y alinean importes. Estados vacíos describen qué falta y el siguiente paso en sus tablas principales.
+   - Lenguaje y formularios: estados, tipos y stickers se presentan en lenguaje escolar; al cerrar la ficha de estudiante se limpian valores y validaciones.
+   - Contraste: botones principales siguen los cinco acentos claros; se revisaron superficies, tablas, controles, chat, agenda y modales en modo oscuro. SweetAlert2 conserva superficie slate, y Simple-Notify usa los selectores reales `.sn-notify*` para fondo y texto legibles. Libreta y ticket imprimen en blanco con texto oscuro también bajo tema oscuro.
+   - Navegador real en MySQL QA: Dashboard, Matrículas, Grilla de notas, Caja, Movimientos, Chat, Portal Familia, Analítica, Sedes, Años, Personal, Secciones, Criterios y Panel SaaS devolvieron `200` en las rutas autorizadas. Sin desbordamiento del documento a 1440 px ni 390 px; tablas densas conservan scroll dentro de su contenedor. Se verificó el vaciado de filtros, el empty state de búsqueda, reinicio modal, el selector de tema, las cinco paletas y modo oscuro. Consola: cero errores y cero advertencias; solicitudes dinámicas observadas: `200`.
+   - Contraste del texto blanco sobre botón primario: mínimo observado **5,02:1** en paletas claras (Ámbar); modo oscuro **6,29:1**. Sin migraciones nuevas; `.env` y `sis_institucional` permanecieron intactos. `view:cache`, `node --check` en 11 scripts y suite final aislada en SQLite `:memory:` pasaron: **69 tests / 1.320 aserciones**.
+
+## Endurecimiento arquitectónico v1.1
+
+### Bloque 1 — Corrección de hallazgos críticos (completado, 21-12-2026)
+
+- Cada modelo tiene una sola Policy autoritativa; gestión curricular y captura docente de notas/asistencia autorizan explícitamente por rol y asignación.
+- Se retiraron bloqueos de fila sobre `instituciones`. Tesorería bloquea recursos de negocio; el cobro bloquea la sede activa para generar correlativos, sin bloquear el año escolar de toda la institución. Evaluación y riesgos bloquean solo año, período, sección, asignaciones y filas afectadas.
+- La grilla de notas precarga detalles y consolidados una vez por matriz, suma ponderaciones en centésimas, deriva logros desde rangos configurados y conserva consolidados bloqueados. Los servicios de tesorería y riesgos cubren cuotas duplicadas, caja cerrada, responsables válidos, avisos consolidados y resolución automática.
+- SaaS ordena suscripciones con desempate estable, prioriza overrides explícitos, bloquea suscripciones canceladas o ausentes y muestra su estado en lenguaje claro. Finanzas incluye matrículas retiradas/trasladadas y expone el alcance de egresos al filtrar por nivel.
+- El layout corrige los permisos de enlaces, el usuario precarga su ficha laboral, `app-core.js` gestiona expiración 401/419 y selectores de contraseña relativos. CSP usa nonce por respuesta y conserva estilos requeridos de las librerías.
+- Verificado: `php artisan test` sobre SQLite `:memory:` — **82 tests, 1.403 aserciones**; `view:cache`, sintaxis PHP y `node --check` pasaron. Login y rutas de evaluación, caja, analítica, notificaciones y alertas fueron comprobadas en MySQL QA; el plan Pro recibió el `403` previsto para Riesgos, y SuperAdmin abrió la vista sin errores, advertencias ni violaciones CSP. La migración de estado de suscripción se aplicó solo a `sis_gestion_qa_20261217_ola2`; `.env` y `sis_institucional` permanecen intactos.
+
+### Bloque 2 — Policies, RBAC, Social, Portal, Matrículas y Onboarding SaaS (completado, 21-12-2026)
+
+- EvaluationPolicy exige rol institucional promotor_director o coordinador_academico y el permiso de gestión correspondiente; las rutas docentes de notas/asistencia conservan autorización por asignación. RolePermissionAccess centraliza permisos y roles con caché por request; el servicio de roles invalida la caché al guardar cambios. Tesorería distingue administrativa.tesoreria.ver de administrativa.tesoreria.gestionar.
+- Chat separa avisos normales de moderación privados para Dirección, devuelve los últimos 250 mensajes y permite iniciar/reutilizar conversaciones por matriz de roles, participantes y contexto. Social evita bloqueos globales y reconoce niveles con prefijos al validar stickers.
+- El portal permite comprobantes compartidos entre apoderados vinculados al mismo estudiante y mantiene consulta de libretas/estado de cuenta tras retiro o traslado. Matrículas y estudiantes ya no bloquean la fila institucional; se auditan altas, movimientos y archivado. La creación de apoderados valida duplicados antes de cualquier colisión SQL.
+- Onboarding activa la suscripción desde el día de alta aunque el año escolar empiece después, crea ficha laboral del director y escalas MINEDU. es_superadmin salió de asignación masiva. detalle_nee y ficha_medica_json se cifran al escribir y leen valores previos en texto plano; se agregó cambio autenticado de contraseña con auditoría y regeneración de sesión.
+- Verificación final: **90 tests / 1.459 aserciones** en SQLite :memory:; view:cache, sintaxis PHP de 322 archivos y node --check de 28 JS pasaron. En sis_gestion_qa_20261217_ola2 se aplicó solo 2026_12_21_000002_encrypt_student_health_data y se sincronizó el seeder. Navegador QA: alta/reuso de conversación y cambio/restauración de contraseña; en la sesión limpia final hubo cero errores y cero advertencias de consola. .env y sis_institucional no fueron modificados ni migrados.
+
+### v1.1-C — cierre operativo y handoff (completado, 21-12-2026)
+
+- Añadidos `app/Console/Commands/SyncRbacCommand.php` (`aulacore:sync-rbac`) y `tests/Feature/SyncRbacCommandTest.php`. El comando reutiliza `RolePermissionCatalog`, permite `--institution`, `--dry-run` y `--mode=additive`; crea permisos faltantes del catálogo y agrega pivotes sin revocar permisos existentes ni personalizados.
+- Creado `docs/COPILOT_HANDOFF.md` con mapa real, secuencia segura de upgrade, backlog priorizado por vertical slices y reglas de oro. `.github/copilot-instructions.md` enlaza el handoff y registra invariantes v1.1.
+- Verificación: prueba dirigida **1 test / 11 aserciones** y suite completa **91 tests / 1.470 aserciones** en SQLite `:memory:`; `php -l` pasó para los dos PHP nuevos/editados. No se ejecutaron migraciones ni seeders MySQL; `.env` y `sis_institucional` permanecen intactos.
+
+## Cierre comercial v1.0
+
+### Sincronizar el esquema local XAMPP
+
+Con MySQL/MariaDB iniciado en XAMPP y desde la raíz del proyecto, aplica solo las migraciones pendientes. No uses `migrate:fresh` sobre `sis_institucional`.
+
+```powershell
+& 'C:\xampp\php\php.exe' artisan migrate
+& 'C:\xampp\php\php.exe' artisan test --compact
+& 'C:\xampp\php\php.exe' artisan db:seed
+& 'C:\xampp\php\php.exe' artisan serve --host=127.0.0.1 --port=8000
+& 'C:\xampp\php\php.exe' artisan queue:work --tries=3 --timeout=120
+```
+
+`db:seed` es opcional para refrescar los datos demo idempotentes; ejecútalo solo en una base de desarrollo o QA. `artisan test` permanece aislado en SQLite `:memory:`. Para la validación visual usa el esquema QA separado, nunca `sis_institucional`.
+
+### Checklist de salida a producción
+
+- Configurar `APP_ENV=production`, `APP_DEBUG=false`, URL canónica y HTTPS; generar una clave de aplicación propia.
+- Configurar MySQL con backups probados, usuario de privilegios mínimos, charset `utf8mb4` y collation `utf8mb4_unicode_ci`.
+- Configurar almacenamiento durable y `storage:link`; revisar permisos de logs y archivos privados.
+- Definir VAPID, transporte de correo, cola persistente con supervisor del sistema y caché/Redis según carga.
+- Aplicar migraciones con `php artisan migrate --force`; no ejecutar seeders demo en producción.
+- Ejecutar `config:cache`, `route:cache`, `view:cache`, pruebas/smoke tests y verificación HTTPS, login, aislamiento tenant y envío push.
+- Activar monitoreo de errores, alertas de cola, rotación de logs y rutina de recuperación desde backup antes de abrir el servicio a colegios.

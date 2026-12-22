@@ -1,0 +1,674 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Treasury;
+
+use App\Exceptions\InstitutionalRuleViolation;
+use App\Models\AnioEscolar;
+use App\Models\Apoderado;
+use App\Models\CajaChica;
+use App\Models\ComprobanteElectronico;
+use App\Models\ConceptoCobro;
+use App\Models\CuentaPorCobrar;
+use App\Models\Institucion;
+use App\Models\LoteConciliacionBancaria;
+use App\Models\Matricula;
+use App\Models\PagoDetalle;
+use App\Models\PagoRecibo;
+use App\Models\ProveedorEgreso;
+use App\Models\Seccion;
+use App\Models\Sede;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use App\Services\Institutional\PlanFeatureAccess;
+use App\Services\Notifications\NotificationCenterService;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+
+class TreasuryService
+{
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly NotificationCenterService $notifications,
+        private readonly PlanFeatureAccess $planFeatures,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function conceptsPage(Institucion $institution, Sede $sede, AnioEscolar $year): array
+    {
+        $this->planFeatures->abortUnlessAllowed($institution, 'tesoreria', request());
+        Gate::authorize('treasury.manage', $institution);
+        $this->assertContext($institution, $sede, $year);
+
+        return [
+            'concepts' => ConceptoCobro::query()->forInstitution((int) $institution->id)
+                ->withCount('cuentas')->orderBy('tipo')->orderBy('nombre')->get(),
+            'sections' => Seccion::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+                ->forAnioEscolar((int) $year->id)->where('activo', true)->with('grado.nivel')
+                ->orderBy('grado_id')->orderBy('nombre')->get(),
+            'current_year' => (int) $year->anio,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function saveConcept(Institucion $institution, Sede $sede, AnioEscolar $year, array $data, ?int $conceptId = null): ConceptoCobro
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $data, $conceptId): ConceptoCobro {
+            $this->planFeatures->assertEnabled($institution, 'tesoreria');
+            Gate::authorize('treasury.manage', $institution);
+            $this->assertContext($institution, $sede, $year);
+
+            $concept = $conceptId === null
+                ? new ConceptoCobro()
+                : ConceptoCobro::query()->forInstitution((int) $institution->id)->lockForUpdate()->findOrFail($conceptId);
+            if ($concept->exists && $concept->cuentas()->exists() && $concept->codigo_interno !== $data['codigo_interno']) {
+                throw new InstitutionalRuleViolation('El código no se puede cambiar porque el concepto ya tiene cuotas emitidas.', 'Concepto con historial', 422);
+            }
+            $concept->fill(Arr::only($data, [
+                'codigo_interno', 'nombre', 'tipo', 'monto_base', 'afecto_mora', 'mora_diaria', 'codigo_producto_sunat', 'activo',
+            ]));
+            $concept->institucion_id = $institution->id;
+            $concept->save();
+
+            return $concept->loadCount('cuentas');
+        });
+    }
+
+    public function deactivateConcept(Institucion $institution, Sede $sede, AnioEscolar $year, int $conceptId): void
+    {
+        DB::transaction(function () use ($institution, $sede, $year, $conceptId): void {
+            $this->planFeatures->assertEnabled($institution, 'tesoreria');
+            Gate::authorize('treasury.manage', $institution);
+            $this->assertContext($institution, $sede, $year);
+            $concept = ConceptoCobro::query()->forInstitution((int) $institution->id)->lockForUpdate()->findOrFail($conceptId);
+            if ($concept->cuentas()->whereIn('estado', ['pendiente', 'pagado_parcial', 'vencido'])->exists()) {
+                throw new InstitutionalRuleViolation('El concepto tiene cuotas pendientes. Se conservará activo hasta cerrar esos saldos.', 'Cuotas pendientes', 422);
+            }
+            $concept->update(['activo' => false]);
+        });
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array{emitidas:int, omitidas:int}
+     */
+    public function generateFees(Institucion $institution, Sede $sede, AnioEscolar $year, array $data): array
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $data): array {
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year);
+            $concept = ConceptoCobro::query()->forInstitution((int) $lockedInstitution->id)
+                ->where('activo', true)->lockForUpdate()->findOrFail((int) $data['concepto_id']);
+
+            $sections = Seccion::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->forAnioEscolar((int) $year->id)->where('activo', true);
+            if (filled($data['seccion_id'] ?? null)) {
+                $sections->whereKey((int) $data['seccion_id']);
+            } else {
+                $sections->where('grado_id', (int) $data['grado_id']);
+            }
+            $sectionIds = $sections->lockForUpdate()->pluck('id');
+            if ($sectionIds->isEmpty()) {
+                throw new InstitutionalRuleViolation('No hay secciones activas en el alcance seleccionado.', 'Sin secciones', 422);
+            }
+
+            $enrollmentQuery = Matricula::query()->forInstitution((int) $lockedInstitution->id)
+                ->forSede((int) $sede->id)->forAnioEscolar((int) $year->id)
+                ->whereIn('seccion_id', $sectionIds)->where('estado', 'matriculado');
+            $totalEligible = (clone $enrollmentQuery)->count();
+            $candidateIds = (clone $enrollmentQuery)
+                ->whereDoesntHave('cuentasPorCobrar', fn ($query) => $query
+                    ->where('concepto_id', $concept->id)->where('descripcion_cuota', $data['descripcion_cuota']))
+                ->lockForUpdate()->pluck('id');
+
+            $now = now();
+            $baseCents = $this->moneyToCents($concept->monto_base);
+            $rows = $candidateIds->map(fn ($enrollmentId): array => [
+                'matricula_id' => $enrollmentId,
+                'concepto_id' => $concept->id,
+                'descripcion_cuota' => $data['descripcion_cuota'],
+                'fecha_emision' => $data['fecha_emision'],
+                'fecha_vencimiento' => $data['fecha_vencimiento'],
+                'monto_original' => $this->centsToMoney($baseCents),
+                'descuento_beca' => '0.00',
+                'mora_acumulada' => '0.00',
+                'monto_total' => $this->centsToMoney($baseCents),
+                'saldo_pendiente' => $this->centsToMoney($baseCents),
+                'estado' => $data['fecha_vencimiento'] < today()->toDateString() ? 'vencido' : 'pendiente',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('cuentas_por_cobrar')->insert($chunk);
+            }
+
+            return ['emitidas' => count($rows), 'omitidas' => max(0, $totalEligible - count($rows))];
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function cashPage(Institucion $institution, Sede $sede, AnioEscolar $year, User $user): array
+    {
+        $this->planFeatures->abortUnlessAllowed($institution, 'tesoreria', request());
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+        $cashbox = CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->latest('fecha_apertura')->first();
+        $history = CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->with('cajero:id,name')->latest('fecha_apertura')->limit(8)->get();
+
+        return [
+            'cashbox' => $cashbox,
+            'cash_estimate' => $cashbox ? $this->centsToMoney($this->cashSystemCents($cashbox)) : '0.00',
+            'cash_history' => $history,
+            'current_year' => (int) $year->anio,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function openCashbox(Institucion $institution, Sede $sede, AnioEscolar $year, User $user, array $data): CajaChica
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $user, $data): CajaChica {
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year);
+            User::query()->lockForUpdate()->findOrFail($user->id);
+            $existing = CajaChica::query()->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->lockForUpdate()->first();
+            if ($existing !== null) {
+                throw new InstitutionalRuleViolation('Solo puedes tener una caja abierta a la vez. Cierra primero la caja '.$existing->id.'.', 'Caja ya abierta', 422);
+            }
+
+            return CajaChica::query()->create([
+                'sede_id' => $sede->id,
+                'usuario_cajero_id' => $user->id,
+                'fecha_apertura' => now(),
+                'monto_inicial' => $data['monto_inicial'],
+                'estado' => 'abierta',
+                'observaciones' => $data['observaciones'] ?? null,
+            ]);
+        });
+    }
+
+    /** @param array<string, mixed> $data
+     * @return array{cashbox:CajaChica,sistema:string,fisico:string,diferencia:string}
+     */
+    public function closeCashbox(Institucion $institution, Sede $sede, AnioEscolar $year, User $user, array $data): array
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $user, $data): array {
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year);
+            $cashbox = CajaChica::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->lockForUpdate()->firstOrFail();
+            $systemCents = $this->cashSystemCents($cashbox);
+            $physicalCents = $this->moneyToCents($data['monto_fisico_declarado']);
+            $cashbox->fill([
+                'fecha_cierre' => now(),
+                'monto_sistema_cierre' => $this->centsToMoney($systemCents),
+                'monto_fisico_declarado' => $this->centsToMoney($physicalCents),
+                'estado' => 'cerrada',
+                'observaciones' => filled($data['observaciones'] ?? null) ? $data['observaciones'] : $cashbox->observaciones,
+            ])->save();
+
+            return [
+                'cashbox' => $cashbox,
+                'sistema' => $this->centsToMoney($systemCents),
+                'fisico' => $this->centsToMoney($physicalCents),
+                'diferencia' => $this->centsToMoney($physicalCents - $systemCents),
+            ];
+        });
+    }
+
+    /** @return array{caja:CajaChica|null,sistema:string,efectivo:string,egresos:string} */
+    public function cashSummary(Institucion $institution, Sede $sede, AnioEscolar $year, User $user): array
+    {
+        $this->planFeatures->assertEnabled($institution, 'tesoreria');
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+        $cashbox = CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->first();
+        if ($cashbox === null) {
+            return ['caja' => null, 'sistema' => '0.00', 'efectivo' => '0.00', 'egresos' => '0.00'];
+        }
+        $cashReceipts = $this->moneyToCents($cashbox->pagos()->where('estado', 'procesado')->where('metodo_pago', 'efectivo')->sum('monto_pagado'));
+        $expenses = $this->moneyToCents($cashbox->egresos()->sum('monto'));
+
+        return [
+            'caja' => ['id' => (int) $cashbox->id, 'estado' => $cashbox->estado],
+            'sistema' => $this->centsToMoney($this->moneyToCents($cashbox->monto_inicial) + $cashReceipts - $expenses),
+            'efectivo' => $this->centsToMoney($cashReceipts),
+            'egresos' => $this->centsToMoney($expenses),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function searchDebtors(Institucion $institution, Sede $sede, AnioEscolar $year, string $search): array
+    {
+        $this->planFeatures->assertEnabled($institution, 'tesoreria');
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+        $term = '%'.addcslashes(trim($search), '%_\\').'%';
+        $institutionId = (int) $institution->id;
+        $accounts = CuentaPorCobrar::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->forAnioEscolar((int) $year->id)->where('saldo_pendiente', '>', 0)
+            ->whereIn('estado', ['pendiente', 'pagado_parcial', 'vencido'])
+            ->where(function ($query) use ($term, $institutionId): void {
+                $query->whereHas('matricula.estudiante', fn ($student) => $student
+                    ->where('institucion_id', $institutionId)
+                    ->where(fn ($fields) => $fields->where('numero_documento', 'like', $term)
+                        ->orWhere('codigo_estudiante_siagie', 'like', $term)->orWhere('nombres', 'like', $term)
+                        ->orWhere('apellido_paterno', 'like', $term)->orWhere('apellido_materno', 'like', $term)))
+                    ->orWhereHas('matricula.estudiante.apoderados', fn ($guardian) => $guardian
+                        ->where('institucion_id', $institutionId)
+                        ->where(fn ($q) => $q->where('numero_documento', 'like', $term)->orWhere('nombres', 'like', $term)
+                            ->orWhere('apellido_paterno', 'like', $term)->orWhere('apellido_materno', 'like', $term)));
+            })
+            ->with([
+                'concepto',
+                'matricula.estudiante.apoderados' => fn ($guardian) => $guardian->where('institucion_id', $institutionId),
+                'matricula.seccion.grado.nivel',
+            ])
+            ->orderBy('fecha_vencimiento')->limit(80)->get();
+
+        return $accounts->groupBy('matricula_id')->map(function (Collection $rows): array {
+            /** @var CuentaPorCobrar $first */
+            $first = $rows->first();
+            $student = $first->matricula?->estudiante;
+
+            return [
+                'matricula_id' => (int) $first->matricula_id,
+                'student' => [
+                    'id' => (int) ($student?->id ?? 0),
+                    'name' => trim(($student?->nombres ?? '').' '.($student?->apellido_paterno ?? '').' '.($student?->apellido_materno ?? '')),
+                    'document' => $student?->numero_documento,
+                    'code' => $student?->codigo_estudiante_siagie,
+                    'section' => $first->matricula?->seccion?->grado?->nombre.' · '.$first->matricula?->seccion?->nombre,
+                    'level' => $first->matricula?->seccion?->grado?->nivel?->nombre,
+                ],
+                'guardians' => $student?->apoderados->map(fn (Apoderado $guardian): array => [
+                    'id' => (int) $guardian->id,
+                    'name' => trim($guardian->nombres.' '.$guardian->apellido_paterno.' '.$guardian->apellido_materno),
+                    'document' => $guardian->numero_documento,
+                ])->values()->all() ?? [],
+                'accounts' => $rows->map(fn (CuentaPorCobrar $account): array => $this->accountPayload($account))->values()->all(),
+            ];
+        })->values()->all();
+    }
+
+    /** @param array<string, mixed> $data */
+    public function collectPayment(Institucion $institution, Sede $sede, AnioEscolar $year, User $user, array $data): PagoRecibo
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $user, $data): PagoRecibo {
+            $submittedIds = collect($data['detalles'] ?? [])->pluck('cuenta_por_cobrar_id')->map(fn ($id): int => (int) $id);
+            if ($submittedIds->count() !== $submittedIds->unique()->count()) {
+                throw new InstitutionalRuleViolation('Una cuota no puede repetirse dentro del mismo recibo.', 'Cuota duplicada', 422);
+            }
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year, true);
+            $cashbox = CajaChica::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->lockForUpdate()->first();
+            if ($cashbox === null) {
+                throw new InstitutionalRuleViolation('Abre una caja de la sede activa antes de registrar cobros.', 'Caja cerrada', 422);
+            }
+
+            $enrollment = Matricula::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->forAnioEscolar((int) $year->id)->where('estado', 'matriculado')->lockForUpdate()->findOrFail((int) $data['matricula_id']);
+            $accountIds = $submittedIds->unique()->values();
+            $accounts = CuentaPorCobrar::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->forAnioEscolar((int) $year->id)->where('matricula_id', $enrollment->id)->whereIn('id', $accountIds)
+                ->with('concepto')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($accounts->count() !== $accountIds->count()) {
+                throw new InstitutionalRuleViolation('Una o más cuotas no pertenecen al estudiante y contexto seleccionados.', 'Cuota fuera de contexto', 422);
+            }
+
+            $guardianId = null;
+            if (filled($data['apoderado_pagador_id'] ?? null)) {
+                $guardianId = Apoderado::query()->where('institucion_id', $lockedInstitution->id)
+                    ->whereKey((int) $data['apoderado_pagador_id'])->lockForUpdate()->value('id');
+                if ($guardianId === null) {
+                    throw new InstitutionalRuleViolation('El apoderado seleccionado no pertenece a la institución activa.', 'Pagador fuera de contexto', 422);
+                }
+            }
+
+            $applications = [];
+            $paymentCents = 0;
+            foreach ($data['detalles'] as $detail) {
+                /** @var CuentaPorCobrar $account */
+                $account = $accounts->get((int) $detail['cuenta_por_cobrar_id']);
+                if ($account->estado === 'anulado' || $account->estado === 'pagado') {
+                    throw new InstitutionalRuleViolation('Una cuota seleccionada ya está anulada o pagada.', 'Cuota no cobrable', 422);
+                }
+                $this->applyLateFee($account);
+                $balanceCents = $this->moneyToCents($account->saldo_pendiente);
+                $applyCents = $this->moneyToCents($detail['monto_aplicado']);
+                if ($applyCents < 1 || $applyCents > $balanceCents) {
+                    throw new InstitutionalRuleViolation('El monto aplicado supera el saldo pendiente de una cuota.', 'Monto fuera de saldo', 422, [
+                        'cuenta_id' => (int) $account->id,
+                        'saldo_pendiente' => $this->centsToMoney($balanceCents),
+                    ]);
+                }
+                $applications[] = ['account' => $account, 'cents' => $applyCents];
+                $paymentCents += $applyCents;
+            }
+
+            $payment = PagoRecibo::query()->create([
+                'sede_id' => $sede->id,
+                'caja_id' => $cashbox->id,
+                'apoderado_pagador_id' => $guardianId,
+                'numero_operacion_interna' => 'OP-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
+                'fecha_pago' => now(),
+                'metodo_pago' => $data['metodo_pago'],
+                'banco_origen' => $data['banco_origen'] ?? null,
+                'numero_operacion_bancaria' => $data['numero_operacion_bancaria'] ?? null,
+                'monto_pagado' => $this->centsToMoney($paymentCents),
+                'estado' => 'procesado',
+                'usuario_registro_id' => $user->id,
+            ]);
+
+            foreach ($applications as $application) {
+                /** @var CuentaPorCobrar $account */
+                $account = $application['account'];
+                $newBalance = $this->moneyToCents($account->saldo_pendiente) - $application['cents'];
+                PagoDetalle::query()->create([
+                    'pago_id' => $payment->id,
+                    'cuenta_por_cobrar_id' => $account->id,
+                    'monto_aplicado' => $this->centsToMoney($application['cents']),
+                ]);
+                $account->saldo_pendiente = $this->centsToMoney($newBalance);
+                $account->estado = $newBalance === 0 ? 'pagado' : 'pagado_parcial';
+                $account->save();
+            }
+
+            $series = $data['tipo_comprobante'] === 'factura' ? 'F001' : 'B001';
+            $lastNumber = ComprobanteElectronico::query()->where('serie', $series)
+                ->whereHas('pago', fn ($query) => $query->where('sede_id', $sede->id))
+                ->lockForUpdate()->max('correlativo');
+            $correlative = (int) ($lastNumber ?? 0) + 1;
+            ComprobanteElectronico::query()->create([
+                'pago_id' => $payment->id,
+                'tipo_comprobante' => $data['tipo_comprobante'],
+                'serie' => $series,
+                'correlativo' => $correlative,
+                'cliente_tipo_doc' => $data['cliente_tipo_doc'],
+                'cliente_num_doc' => $data['cliente_num_doc'],
+                'cliente_nombre_razon' => $data['cliente_nombre_razon'],
+                'cliente_direccion' => $data['cliente_direccion'] ?? null,
+                'subtotal' => $this->centsToMoney($paymentCents),
+                'igv' => '0.00',
+                'total' => $this->centsToMoney($paymentCents),
+                'estado_sunat' => 'pendiente_envio',
+            ]);
+
+            $payment->load(['sede', 'apoderadoPagador', 'usuarioRegistro', 'detalles.cuenta.concepto', 'comprobante']);
+            $guardians = $enrollment->load('estudiante.apoderados.user')->estudiante?->apoderados
+                ?->filter(fn (Apoderado $guardian): bool => (bool) $guardian->pivot?->es_responsable_economico)
+                ->map(fn (Apoderado $guardian): ?User => $guardian->user)
+                ->filter(fn (?User $recipient): bool => $recipient !== null)
+                ->unique('id') ?? collect();
+            $this->notifications->notifyMany(
+                $guardians, $lockedInstitution, 'tesoreria', 'pago_confirmado', 'normal',
+                'Pago registrado correctamente',
+                'El colegio registró un pago asociado a una matrícula de tu familia.',
+                '/portal/estado-cuenta', ['pago_id' => (int) $payment->id],
+            );
+
+            return $payment;
+        });
+    }
+
+    public function voidPayment(Institucion $institution, Sede $sede, AnioEscolar $year, User $actor, int $paymentId): PagoRecibo
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $actor, $paymentId): PagoRecibo {
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year);
+            $payment = PagoRecibo::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->with('comprobante')->lockForUpdate()->findOrFail($paymentId);
+            if ($payment->estado !== 'procesado') {
+                throw new InstitutionalRuleViolation('El recibo ya fue anulado.', 'Recibo ya anulado', 422);
+            }
+            if ($payment->comprobante?->estado_sunat === 'aceptado') {
+                throw new InstitutionalRuleViolation('El comprobante ya fue aceptado por SUNAT. Registra una nota de crédito para mantener la trazabilidad fiscal.', 'Requiere nota de crédito', 422);
+            }
+
+            $details = PagoDetalle::query()->where('pago_id', $payment->id)->with('cuenta')->orderBy('cuenta_por_cobrar_id')->lockForUpdate()->get();
+            $before = [
+                'estado' => $payment->estado,
+                'comprobante_estado' => $payment->comprobante?->estado_sunat,
+                'saldos_cuentas' => $details->map(fn (PagoDetalle $detail): array => [
+                    'cuenta_id' => (int) $detail->cuenta_por_cobrar_id,
+                    'saldo_pendiente' => $detail->cuenta?->saldo_pendiente,
+                ])->values()->all(),
+            ];
+            $restoredAccounts = [];
+            foreach ($details as $detail) {
+                $account = CuentaPorCobrar::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                    ->whereKey($detail->cuenta_por_cobrar_id)->lockForUpdate()->firstOrFail();
+                $restored = min($this->moneyToCents($account->monto_total), $this->moneyToCents($account->saldo_pendiente) + $this->moneyToCents($detail->monto_aplicado));
+                $account->saldo_pendiente = $this->centsToMoney($restored);
+                $account->estado = $restored === 0
+                    ? 'pagado'
+                    : ($restored < $this->moneyToCents($account->monto_total)
+                        ? 'pagado_parcial'
+                        : ($account->fecha_vencimiento->lt(today()) ? 'vencido' : 'pendiente'));
+                $account->save();
+                $restoredAccounts[] = [
+                    'cuenta_id' => (int) $account->id,
+                    'saldo_pendiente' => $account->saldo_pendiente,
+                    'estado' => $account->estado,
+                ];
+            }
+            $payment->update(['estado' => 'anulado']);
+            if ($payment->comprobante !== null) {
+                $payment->comprobante->update(['estado_sunat' => 'anulado_comunicacion_baja']);
+            }
+            $cashboxWasClosed = false;
+            if ($payment->metodo_pago === 'efectivo' && $payment->caja_id !== null) {
+                $cashbox = CajaChica::query()->whereKey($payment->caja_id)->lockForUpdate()->first();
+                if ($cashbox?->estado === 'cerrada') {
+                    $cashboxWasClosed = true;
+                }
+            }
+
+            $this->auditLogger->log(
+                (int) $lockedInstitution->id, (int) $actor->id, 'ANULACION_RECIBO_COMPROBANTE', 'pagos_recibos', (int) $payment->id,
+                $before,
+                [
+                    'estado' => $payment->estado,
+                    'comprobante_estado' => $payment->comprobante?->fresh()?->estado_sunat,
+                    'saldos_cuentas' => $restoredAccounts,
+                    'caja_original_cerrada' => $cashboxWasClosed,
+                ],
+            );
+
+            $payment->load(['comprobante', 'detalles.cuenta.matricula.estudiante.apoderados.user']);
+            $guardians = $payment->detalles->flatMap(fn (PagoDetalle $detail) => $detail->cuenta?->matricula?->estudiante?->apoderados ?? [])
+                ->filter(fn (Apoderado $guardian): bool => (bool) $guardian->pivot?->es_responsable_economico)
+                ->map(fn (Apoderado $guardian): ?User => $guardian->user)
+                ->filter(fn (?User $recipient): bool => $recipient !== null)
+                ->unique('id')->values();
+            $this->notifications->notifyMany(
+                $guardians, $lockedInstitution, 'tesoreria', 'pago_anulado', 'alta',
+                'Se actualizó un recibo',
+                'Un recibo asociado a tu familia fue anulado. Ingresa al portal para consultar el estado de cuenta.',
+                '/portal/estado-cuenta', ['pago_id' => (int) $payment->id],
+            );
+
+            return $payment;
+        });
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array{comprobantes:Collection,egresos:Collection,cajas:Collection,lotes:Collection}
+     */
+    public function movementsPage(Institucion $institution, Sede $sede, AnioEscolar $year, User $user, array $filters): array
+    {
+        $this->planFeatures->abortUnlessAllowed($institution, 'tesoreria', request());
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+        return [
+            'comprobantes' => ComprobanteElectronico::query()
+                ->select('comprobantes_electronicos.*')
+                ->join('pagos_recibos as pago_scope', 'pago_scope.id', '=', 'comprobantes_electronicos.pago_id')
+                ->join('sedes as sede_scope', 'sede_scope.id', '=', 'pago_scope.sede_id')
+                ->where('sede_scope.institucion_id', $institution->id)
+                ->where('pago_scope.sede_id', $sede->id)
+                ->when(filled($filters['estado_sunat'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.estado_sunat', $filters['estado_sunat']))
+                ->when(filled($filters['desde'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.created_at', '>=', $filters['desde'].' 00:00:00'))
+                ->when(filled($filters['hasta'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.created_at', '<', CarbonImmutable::parse($filters['hasta'])->addDay()->toDateString().' 00:00:00'))
+                ->with(['pago.apoderadoPagador', 'pago.usuarioRegistro', 'pago.detalles.cuenta.matricula.estudiante'])
+                ->orderByDesc('comprobantes_electronicos.created_at')->limit(300)->get(),
+            'egresos' => ProveedorEgreso::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+                ->when(filled($filters['desde'] ?? null), fn ($q) => $q->where('fecha_egreso', '>=', $filters['desde']))
+                ->when(filled($filters['hasta'] ?? null), fn ($q) => $q->where('fecha_egreso', '<=', $filters['hasta']))
+                ->with(['caja', 'usuarioRegistro'])->latest('fecha_egreso')->limit(300)->get(),
+            'cajas' => CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+                ->with(['cajero:id,name', 'sede:id,nombre'])->latest('fecha_apertura')->limit(30)->get(),
+            'openCashbox' => CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+                ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->first(),
+            'lotes' => LoteConciliacionBancaria::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+                ->with('usuario:id,name')->latest('fecha_proceso')->limit(30)->get(),
+            'current_year' => (int) $year->anio,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function storeExpense(Institucion $institution, Sede $sede, AnioEscolar $year, User $user, array $data): ProveedorEgreso
+    {
+        return DB::transaction(function () use ($institution, $sede, $year, $user, $data): ProveedorEgreso {
+            $lockedInstitution = $institution;
+            $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
+            Gate::authorize('treasury.manage', $lockedInstitution);
+            $this->assertContext($lockedInstitution, $sede, $year);
+            $cashbox = CajaChica::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
+                ->where('usuario_cajero_id', $user->id)->where('estado', 'abierta')->lockForUpdate()->first();
+            if ($cashbox === null) {
+                throw new InstitutionalRuleViolation('Abre una caja de la sede activa antes de registrar un egreso.', 'Caja cerrada', 422);
+            }
+
+            return ProveedorEgreso::query()->create([
+                ...Arr::only($data, ['ruc_proveedor', 'razon_social_proveedor', 'concepto_egreso', 'tipo_documento_sustento', 'numero_documento', 'monto', 'fecha_egreso']),
+                'sede_id' => $sede->id,
+                'caja_id' => $cashbox->id,
+                'usuario_registro_id' => $user->id,
+            ])->load(['caja', 'usuarioRegistro']);
+        });
+    }
+
+    public function ticket(Institucion $institution, Sede $sede, AnioEscolar $year, int $documentId): array
+    {
+        $this->planFeatures->abortUnlessAllowed($institution, 'tesoreria', request());
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+        $document = ComprobanteElectronico::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->with(['pago.sede', 'pago.usuarioRegistro', 'pago.apoderadoPagador', 'pago.detalles.cuenta.concepto', 'pago.detalles.cuenta.matricula.estudiante'])
+            ->findOrFail($documentId);
+
+        return ['institution' => $institution, 'document' => $document];
+    }
+
+    /** @return array<string, mixed> */
+    private function accountPayload(CuentaPorCobrar $account): array
+    {
+        $amounts = $this->projectLateFee($account, $account->concepto);
+        $overdue = $account->fecha_vencimiento->lt(today()) && (int) $amounts['saldo_cents'] > 0;
+
+        return [
+            'id' => (int) $account->id,
+            'description' => $account->descripcion_cuota,
+            'concept' => $account->concepto?->nombre,
+            'issued' => $account->fecha_emision?->format('Y-m-d'),
+            'due' => $account->fecha_vencimiento?->format('Y-m-d'),
+            'original' => $account->monto_original,
+            'late_fee' => $this->centsToMoney((int) $amounts['mora_cents']),
+            'balance' => $this->centsToMoney((int) $amounts['saldo_cents']),
+            'status' => $overdue ? 'vencido' : $account->estado,
+        ];
+    }
+
+    /** @return array{mora_cents:int,total_cents:int,saldo_cents:int} */
+    private function projectLateFee(CuentaPorCobrar $account, ?ConceptoCobro $concept): array
+    {
+        $moraCents = $this->moneyToCents($account->mora_acumulada);
+        $totalCents = $this->moneyToCents($account->monto_total);
+        $saldoCents = $this->moneyToCents($account->saldo_pendiente);
+        if ($concept?->afecto_mora && $account->fecha_vencimiento->lt(today()) && ! in_array($account->estado, ['pagado', 'anulado'], true)) {
+            $days = (int) $account->fecha_vencimiento->diffInDays(today());
+            $desiredLate = $this->moneyToCents($concept->mora_diaria) * $days;
+            $increase = max(0, $desiredLate - $moraCents);
+            $moraCents += $increase;
+            $totalCents += $increase;
+            $saldoCents += $increase;
+        }
+
+        return ['mora_cents' => $moraCents, 'total_cents' => $totalCents, 'saldo_cents' => $saldoCents];
+    }
+
+    private function applyLateFee(CuentaPorCobrar $account): void
+    {
+        $amounts = $this->projectLateFee($account, $account->concepto);
+        $increase = (int) $amounts['mora_cents'] - $this->moneyToCents($account->mora_acumulada);
+        if ($increase <= 0) {
+            return;
+        }
+        $account->mora_acumulada = $this->centsToMoney((int) $amounts['mora_cents']);
+        $account->monto_total = $this->centsToMoney((int) $amounts['total_cents']);
+        $account->saldo_pendiente = $this->centsToMoney((int) $amounts['saldo_cents']);
+        $account->estado = $this->moneyToCents($account->saldo_pendiente) < $this->moneyToCents($account->monto_total)
+            ? 'pagado_parcial'
+            : 'vencido';
+        $account->save();
+    }
+
+    private function cashSystemCents(CajaChica $cashbox): int
+    {
+        $received = $this->moneyToCents($cashbox->pagos()->where('estado', 'procesado')
+            ->where('metodo_pago', 'efectivo')->sum('monto_pagado'));
+        $expenses = $this->moneyToCents($cashbox->egresos()->sum('monto'));
+
+        return $this->moneyToCents($cashbox->monto_inicial) + $received - $expenses;
+    }
+
+    private function assertContext(Institucion $institution, Sede $sede, AnioEscolar $year, bool $lock = false): void
+    {
+        $sedeQuery = Sede::query()->where('institucion_id', $institution->id)->where('activo', true);
+        $yearQuery = AnioEscolar::query()->where('institucion_id', $institution->id)->where('estado', 'activo');
+        if ($lock) {
+            $sedeQuery->lockForUpdate();
+        }
+        $sedeQuery->findOrFail($sede->id);
+        $yearQuery->findOrFail($year->id);
+    }
+
+    private function moneyToCents(mixed $amount): int
+    {
+        $value = trim((string) ($amount ?? '0'));
+        if (! preg_match('/^-?\d+(?:\.\d{1,2})?$/', $value)) {
+            throw new InstitutionalRuleViolation('Se recibió un monto monetario con formato inválido.', 'Monto inválido', 422);
+        }
+        $negative = str_starts_with($value, '-');
+        $unsigned = ltrim($value, '-');
+        [$whole, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
+        $cents = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
+
+        return $negative ? -$cents : $cents;
+    }
+
+    private function centsToMoney(int $cents): string
+    {
+        $sign = $cents < 0 ? '-' : '';
+        $absolute = abs($cents);
+        return $sign.intdiv($absolute, 100).'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

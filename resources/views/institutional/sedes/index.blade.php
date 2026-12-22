@@ -1,0 +1,92 @@
+@extends('layouts.app')
+
+@section('title', 'Sedes')
+
+@section('content')
+    <div class="institutional-page-header">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> INSTITUCIONAL <span class="eyebrow-dot">·</span> RED EDUCATIVA</div>
+            <h1>Gestión de sedes</h1>
+            <p class="heading-subtitle">Administra los locales y su disponibilidad para la operación diaria.</p>
+        </div>
+        <button class="btn btn-primary institutional-primary-button" type="button" data-sede-create>
+            <i class="fa-solid fa-plus"></i><span>Nueva sede</span>
+        </button>
+    </div>
+
+    @php
+        $sedesActivas = $sedes->where('activo', true)->count();
+        $principal = $sedes->firstWhere('es_principal', true);
+        $limite = $capacidadSedes['limit'];
+    @endphp
+    <section class="institutional-stat-grid" aria-label="Resumen de sedes">
+        <article class="institutional-stat-card"><span class="stat-card-icon tone-indigo"><i class="fa-solid fa-school"></i></span><div><small>SEDES REGISTRADAS</small><strong><span data-sede-used-count data-limit="{{ $limite ?? '' }}">{{ $sedes->count() }}</span>@if($limite !== null)<span> / {{ $limite }}</span>@endif</strong></div></article>
+        <article class="institutional-stat-card"><span class="stat-card-icon tone-emerald"><i class="fa-solid fa-circle-check"></i></span><div><small>SEDES ACTIVAS</small><strong data-sede-active-count>{{ $sedesActivas }}</strong></div></article>
+        <article class="institutional-stat-card"><span class="stat-card-icon tone-amber"><i class="fa-solid fa-location-dot"></i></span><div><small>SEDE PRINCIPAL</small><strong class="stat-text-value" data-sede-principal-name>{{ $principal?->nombre ?? 'Sin asignar' }}</strong></div></article>
+        <article class="institutional-stat-card"><span class="stat-card-icon tone-slate"><i class="fa-solid fa-cubes-stacked"></i></span><div><small>PLAN VIGENTE</small><strong class="stat-text-value">{{ $capacidadSedes['plan'] ?? 'Sin suscripción' }}</strong></div></article>
+    </section>
+
+    <section class="institutional-card data-table-card">
+        <div class="institutional-card-heading table-card-heading">
+            <span class="institutional-card-icon"><i class="fa-solid fa-list-ul"></i></span>
+            <div><h2>Locales de la institución</h2><p>La sede principal no se puede archivar; puedes transferir esa marca desde el formulario de otra sede.</p></div>
+        </div>
+        <div class="table-responsive institutional-table-wrap">
+            <table class="table align-middle institutional-table" id="sedesTable" data-resource-base="{{ url('/institucional/sedes') }}" data-sedes-table>
+                <thead><tr><th>Código local</th><th>Sede</th><th>Dirección</th><th>Estado</th><th>Personal</th><th class="text-end">Acciones</th></tr></thead>
+                <tbody>
+                    @foreach($sedes as $sede)
+                        <tr>
+                            <td data-order="{{ $sede->codigo_local }}"><span class="table-code">{{ $sede->codigo_local ?: '—' }}</span></td>
+                            <td><div class="table-primary-copy">{{ $sede->nombre }}</div><div class="table-secondary-copy">{{ $sede->institucion?->nombre_comercial ?? 'Institución activa' }}</div></td>
+                            <td><div class="table-location-copy">{{ $sede->direccion ?: 'Dirección no registrada' }}</div><div class="table-secondary-copy">{{ $sede->ubigeo ?: 'UBIGEO pendiente' }} · {{ $sede->telefono ?: 'Sin teléfono' }}</div></td>
+                            <td><div class="table-badge-stack">@if($sede->es_principal)<span class="badge text-bg-primary-subtle"><i class="fa-solid fa-star"></i> Principal</span>@endif<span class="badge {{ $sede->activo ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle' }}">{{ $sede->activo ? 'Activa' : 'Inactiva' }}</span></div></td>
+                            <td><span class="table-count"><i class="fa-solid fa-users"></i>{{ $sede->personal_count }}</span></td>
+                            <td class="text-end"><div class="table-row-actions"><button class="table-action-button" type="button" data-sede-edit="{{ $sede->id }}" aria-label="Editar {{ $sede->nombre }}" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-sede-delete="{{ $sede->id }}" data-sede-name="{{ $sede->nombre }}" @disabled($sede->es_principal) aria-label="Archivar {{ $sede->nombre }}" title="{{ $sede->es_principal ? 'La sede principal no se puede archivar' : 'Archivar sede' }}"><i class="fa-regular fa-trash-can"></i></button></div></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @if($limite !== null)
+            <div class="table-plan-footnote" data-sede-plan-hint><i class="fa-solid fa-circle-info"></i> Plan {{ $capacidadSedes['plan'] }}: <span data-sede-remaining>{{ max(0, $limite - $sedes->count()) }}</span> {{ max(0, $limite - $sedes->count()) === 1 ? 'sede disponible' : 'sedes disponibles' }}.</div>
+        @endif
+    </section>
+
+    <div class="modal fade" id="sedeModal" tabindex="-1" aria-labelledby="sedeModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content institutional-modal">
+                <div class="modal-header institutional-modal-header">
+                    <div><span class="section-kicker">RED EDUCATIVA</span><h2 class="modal-title" id="sedeModalTitle">Nueva sede</h2><p>Completa la identificación y los datos de contacto del local.</p></div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form data-sede-form data-resource-base="{{ url('/institucional/sedes') }}" novalidate>
+                    @csrf
+                    <div class="modal-body institutional-modal-body">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4"><label class="form-label" for="sede_codigo_local">Código local Minedu</label><input class="form-control" id="sede_codigo_local" name="codigo_local" maxlength="10" placeholder="Ej. 1501311" data-error-for="codigo_local"><div class="invalid-feedback"></div></div>
+                            <div class="col-12 col-md-8"><label class="form-label" for="sede_nombre">Nombre de la sede <span class="required-mark">*</span></label><input class="form-control" id="sede_nombre" name="nombre" maxlength="150" required data-error-for="nombre"><div class="invalid-feedback"></div></div>
+                            <div class="col-12"><label class="form-label" for="sede_direccion">Dirección</label><input class="form-control" id="sede_direccion" name="direccion" maxlength="255" data-error-for="direccion"><div class="invalid-feedback"></div></div>
+                            <div class="col-12 col-md-6"><label class="form-label" for="sede_ubigeo">UBIGEO</label><input class="form-control" id="sede_ubigeo" name="ubigeo" inputmode="numeric" maxlength="6" placeholder="6 dígitos" data-error-for="ubigeo"><div class="form-text">Código geográfico de seis dígitos.</div><div class="invalid-feedback"></div></div>
+                            <div class="col-12 col-md-6"><label class="form-label" for="sede_telefono">Teléfono</label><input class="form-control" id="sede_telefono" name="telefono" maxlength="30" data-error-for="telefono"><div class="invalid-feedback"></div></div>
+                            <div class="col-12"><div class="institutional-toggle-row"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="es_principal" value="1" data-sede-principal><span class="form-check-label">Sede principal</span></label><small>Solo puede haber una sede principal activa; al marcar otra, la anterior se desmarca.</small></div><input type="hidden" name="es_principal" value="0" data-principal-hidden></div>
+                            <div class="col-12"><div class="institutional-toggle-row"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="activo" value="1" checked data-sede-active><span class="form-check-label">Sede activa</span></label><small>Las sedes inactivas no aparecen en el selector de contexto.</small></div><input type="hidden" name="activo" value="0" data-active-hidden></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer institutional-modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary institutional-save-button" type="submit" data-submit-label="Guardar sede"><i class="fa-solid fa-check"></i><span>Guardar sede</span></button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('styles')
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.3.8/css/dataTables.bootstrap5.min.css">
+@endpush
+
+@push('scripts')
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
+    <script src="https://cdn.datatables.net/2.3.8/js/dataTables.min.js" defer></script>
+    <script src="https://cdn.datatables.net/2.3.8/js/dataTables.bootstrap5.min.js" defer></script>
+    <script src="{{ asset('js/institutional/sedes.js') }}" defer></script>
+@endpush
