@@ -98,7 +98,7 @@
 
                     <div class="login-options">
                         <label class="remember-control"><input type="checkbox" name="remember" value="1" @checked(old('remember'))><span class="custom-check"><i class="fa-solid fa-check"></i></span><span>Recordarme en este dispositivo</span></label>
-                        <span class="help-link">¿Necesitas ayuda?</span>
+                        <a class="help-link" href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a>
                     </div>
 
                     <button class="btn login-submit" type="submit"><span>Entrar a mi espacio</span><i class="fa-solid fa-arrow-right"></i></button>

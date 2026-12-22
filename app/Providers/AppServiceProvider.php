@@ -74,6 +74,17 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(30)->by('login-ip:'.$ip),
             ];
         });
+        RateLimiter::for('password-email', static function (Request $request): array {
+            $email = Str::transliterate(Str::lower(trim((string) $request->input('email'))));
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinute(5)->by('password-email:'.$email.'|'.$ip),
+                Limit::perMinute(30)->by('password-email-ip:'.$ip),
+            ];
+        });
+        RateLimiter::for('password-update', static fn (Request $request): Limit =>
+            Limit::perMinute(10)->by('password-update:'.$request->ip()));
         RateLimiter::for('push-subscribe', static fn (Request $request): Limit =>
             Limit::perMinute(10)->by('push-subscribe:'.$request->user()?->id.'|'.$request->ip()));
         RateLimiter::for('notification-test', static fn (Request $request): Limit =>

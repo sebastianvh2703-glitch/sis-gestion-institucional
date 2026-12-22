@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstitutionalContextController;
 use App\Http\Controllers\Institutional\AnioEscolarController;
@@ -40,6 +42,14 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login.store');
+    Route::get('/recuperar-contrasena', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/recuperar-contrasena', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:password-email')
+        ->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:password-update')
+        ->name('password.update');
 });
 
 Route::middleware(['auth', 'institutional.context'])->group(function (): void {
