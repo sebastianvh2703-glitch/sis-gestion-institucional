@@ -181,3 +181,10 @@ Con MySQL/MariaDB iniciado en XAMPP y desde la raíz del proyecto, aplica solo l
 - Aplicar migraciones con `php artisan migrate --force`; no ejecutar seeders demo en producción.
 - Ejecutar `config:cache`, `route:cache`, `view:cache`, pruebas/smoke tests y verificación HTTPS, login, aislamiento tenant y envío push.
 - Activar monitoreo de errores, alertas de cola, rotación de logs y rutina de recuperación desde backup antes de abrir el servicio a colegios.
+
+## Slice 3 - Paginacion server-side (completado)
+
+- Estudiantes, Matriculas, Movimientos de Tesoreria (comprobantes y egresos) y Auditoria cargan filas con DataTables server-side. Se agregaron endpoints JSON dedicados, validacion de parametros con limite de 10 a 100 filas, busqueda escapada y ordenamiento por whitelist.
+- Los endpoints conservan autorizacion, RBAC y alcance institucional; matriculas y movimientos tambien respetan sede y ano escolar. Las vistas iniciales mantienen solo catalogos y contadores ligeros, y las mutaciones recargan la pagina actual de la tabla. Las filas se renderizan escapando datos en JavaScript.
+- Se agregaron Feature Tests para paginacion, conteos, limite maximo, busqueda, orden, filtros, aislamiento por tenant/sede/ano y permisos. Auditoria usa el permiso `institucional.auditoria.ver` desde el catalogo RBAC.
+- Verificado en SQLite `:memory:`: **103 tests / 1.709 aserciones**; `php -l` en PHP nuevos/modificados, `node --check` en los cuatro JS, `artisan view:cache` y `git diff --check` pasaron. No se modifico `.env`, no se ejecuto `db:seed` ni se toco `sis_institucional`.

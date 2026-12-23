@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Enrollment;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Enrollment\MoveEnrollmentRequest;
+use App\Http\Requests\Enrollment\AvailableStudentsRequest;
+use App\Http\Requests\Enrollment\EnrollmentTableRequest;
 use App\Http\Requests\Enrollment\SaveEnrollmentRequest;
 use App\Http\Resources\Enrollment\MatriculaResource;
 use App\Http\Resources\Enrollment\MovimientoMatriculaResource;
@@ -14,6 +16,7 @@ use App\Models\Institucion;
 use App\Models\Sede;
 use App\Services\Enrollment\EnrollmentService;
 use App\Support\JsonApiResponse;
+use App\Support\DataTableParameters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,7 +29,42 @@ class EnrollmentController extends Controller
             $this->institution($request),
             $this->activeSede($request),
             $this->activeSchoolYear($request),
-        ) + ['resourceBase' => url('/administracion/matriculas')]);
+        ) + [
+            'resourceBase' => url('/administracion/matriculas'),
+            'dataUrl' => route('administration.enrollments.data'),
+            'availableStudentsUrl' => route('administration.enrollments.students'),
+        ]);
+    }
+
+    public function data(EnrollmentTableRequest $request, EnrollmentService $service): JsonResponse
+    {
+        $columns = [
+            0 => 'student_order.apellido_paterno',
+            1 => 'level_order.nombre',
+            2 => 'section_order.nombre',
+            3 => 'matriculas.fecha_matricula',
+            4 => 'matriculas.estado',
+            5 => 'matriculas.id',
+        ];
+
+        return response()->json($service->dataTable(
+            $this->institution($request),
+            $this->activeSede($request),
+            $this->activeSchoolYear($request),
+            DataTableParameters::fromRequest($request, $columns, 'student_order.apellido_paterno'),
+            $request->validated(),
+        ));
+    }
+
+    public function availableStudents(AvailableStudentsRequest $request, EnrollmentService $service): JsonResponse
+    {
+        return JsonApiResponse::success('Estudiantes disponibles', 'Resultados de búsqueda.', [
+            'items' => $service->availableStudentOptions(
+                $this->institution($request),
+                $this->activeSchoolYear($request),
+                (string) $request->validated('q', ''),
+            ),
+        ]);
     }
 
     public function store(SaveEnrollmentRequest $request, EnrollmentService $service): JsonResponse

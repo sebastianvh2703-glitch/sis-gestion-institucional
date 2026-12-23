@@ -173,6 +173,8 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
         Route::post('/caja/pagos/{pago}/anular', [TreasuryController::class, 'voidPayment'])->whereNumber('pago')->name('cash.payments.void');
 
         Route::get('/movimientos', [TreasuryController::class, 'movements'])->name('movements.index');
+        Route::get('/movimientos/datos/comprobantes', [TreasuryController::class, 'receiptData'])->name('movements.receipts.data');
+        Route::get('/movimientos/datos/egresos', [TreasuryController::class, 'expenseData'])->name('movements.expenses.data');
         Route::post('/movimientos/egresos', [TreasuryController::class, 'storeExpense'])->name('movements.expenses');
         Route::get('/movimientos/comprobantes/{comprobante}/ticket', [TreasuryController::class, 'ticket'])->whereNumber('comprobante')->name('movements.ticket');
     });
@@ -197,6 +199,8 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
     });
 
     Route::prefix('administracion')->name('administration.')->group(function (): void {
+        Route::get('/estudiantes/datos', [StudentController::class, 'data'])->name('students.data');
+        Route::get('/estudiantes/apoderados', [StudentController::class, 'guardianOptions'])->name('students.guardians');
         Route::get('/estudiantes', [StudentController::class, 'index'])->name('students.index');
         Route::post('/estudiantes', [StudentController::class, 'store'])->name('students.store');
         Route::get('/estudiantes/{estudiante}', [StudentController::class, 'show'])->whereNumber('estudiante')->name('students.show');
@@ -204,6 +208,8 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
         Route::delete('/estudiantes/{estudiante}', [StudentController::class, 'destroy'])->whereNumber('estudiante')->name('students.destroy');
 
         Route::middleware('plan.feature:matricula')->group(function (): void {
+            Route::get('/matriculas/datos', [EnrollmentController::class, 'data'])->name('enrollments.data');
+            Route::get('/matriculas/estudiantes-disponibles', [EnrollmentController::class, 'availableStudents'])->name('enrollments.students');
             Route::get('/matriculas', [EnrollmentController::class, 'index'])->name('enrollments.index');
             Route::post('/matriculas', [EnrollmentController::class, 'store'])->name('enrollments.store');
             Route::get('/matriculas/{matricula}', [EnrollmentController::class, 'show'])->whereNumber('matricula')->name('enrollments.show');
@@ -227,6 +233,7 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
     });
 
     Route::prefix('institucional')->name('institutional.')->middleware('plan.feature:institucional')->group(function (): void {
+        Route::get('/auditoria/datos', [AuditController::class, 'data'])->name('audit.data');
         Route::get('/auditoria', [AuditController::class, 'index'])->name('audit.index');
         Route::get('/auditoria/{event}', [AuditController::class, 'show'])->whereNumber('event')->name('audit.show');
 

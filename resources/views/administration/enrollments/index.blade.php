@@ -10,7 +10,7 @@
     @php
         $availableSeats = (int) $sections->sum(fn ($section) => max(0, (int) $section->aforo_maximo - (int) $section->matriculas_ocupadas_count));
         $quotaReached = $student_limit !== null && $students_used >= $student_limit;
-        $enrollmentBlockedReason = $students->isEmpty()
+        $enrollmentBlockedReason = $available_students_count === 0
             ? 'No hay estudiantes disponibles para matricular este año. Registra un estudiante nuevo o revisa su matrícula actual.'
             : ($availableSeats < 1
                 ? 'Todas las secciones activas alcanzaron su aforo. Amplía un aforo o habilita una vacante antes de matricular.'
@@ -40,9 +40,9 @@
     </section>
 
     <section class="module-summary-strip enrollment-summary-strip">
-        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-clipboard-check"></i></span><span><small>MATRÍCULAS ACTIVAS</small><strong>{{ number_format($enrollments->whereIn('estado', ['pre_matriculado', 'matriculado'])->count()) }}</strong></span></div>
+        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-clipboard-check"></i></span><span><small>MATRÍCULAS ACTIVAS</small><strong>{{ number_format($active_enrollments_count) }}</strong></span></div>
         <div><span class="summary-symbol summary-green"><i class="fa-solid fa-chair"></i></span><span><small>SECCIONES ACTIVAS</small><strong>{{ number_format($sections->count()) }}</strong></span></div>
-        <div><span class="summary-symbol summary-gold"><i class="fa-solid fa-door-open"></i></span><span><small>VACANTES DISPONIBLES</small><strong>{{ number_format($sections->sum(fn ($section) => max(0, (int) $section->aforo_maximo - (int) $section->matriculas_ocupadas_count))) }}</strong></span></div>
+        <div><span class="summary-symbol summary-gold"><i class="fa-solid fa-door-open"></i></span><span><small>VACANTES DISPONIBLES</small><strong>{{ number_format($available_seats) }}</strong></span></div>
         <div class="summary-context"><i class="fa-solid fa-location-dot"></i> {{ $sede?->nombre ?? 'Sin sede activa' }}</div>
     </section>
 
@@ -57,25 +57,9 @@
             </div>
         </div>
         <div class="table-responsive records-table-wrap">
-            <table class="table records-table align-middle" id="enrollmentsTable">
+            <table class="table records-table align-middle" id="enrollmentsTable" data-source="{{ $dataUrl }}" data-students-source="{{ $availableStudentsUrl }}">
                 <thead><tr><th>Estudiante</th><th>Nivel / grado</th><th>Sección y aforo</th><th>Fecha</th><th>Estado</th><th>Movimientos</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody>
-                    @foreach($enrollments as $enrollment)
-                        @php($section = $enrollment->seccion)
-                        @php($grade = $section?->grado)
-                        @php($level = $grade?->nivel)
-                        @php($occupied = (int) ($section?->matriculas_ocupadas_count ?? 0))
-                        <tr data-level="{{ $level?->nombre }}" data-grade="{{ $grade?->id }}" data-section="{{ $section?->id }}" data-state="{{ $enrollment->estado }}">
-                            <td><div class="person-cell"><span class="person-avatar person-avatar-blue">{{ mb_strtoupper(mb_substr($enrollment->estudiante?->nombres ?? '?', 0, 1).mb_substr($enrollment->estudiante?->apellido_paterno ?? '', 0, 1)) }}</span><span><strong>{{ trim(($enrollment->estudiante?->nombres ?? '').' '.($enrollment->estudiante?->apellido_paterno ?? '').' '.($enrollment->estudiante?->apellido_materno ?? '')) }}</strong><small>{{ $enrollment->estudiante?->tipo_documento }} {{ $enrollment->estudiante?->numero_documento }} · {{ $enrollment->codigo_matricula }}</small><span class="badge rounded-pill {{ (int) $enrollment->cuotas_impagas_count > 0 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success' }} mt-1">{{ (int) $enrollment->cuotas_impagas_count > 0 ? 'Con deuda' : 'Al día' }}</span></span></div></td>
-                            <td><span class="cell-primary">{{ $level?->nombre ?? '—' }}</span><small class="cell-muted">{{ $grade?->nombre ?? 'Sin grado' }}</small></td>
-                            <td><div class="occupancy-cell"><div><strong>{{ $section?->nombre ?? 'Sin sección' }}</strong><span>{{ $occupied }} / {{ $section?->aforo_maximo ?? 0 }}</span></div><div class="occupancy-track"><span style="width: {{ $section?->aforo_maximo ? min(100, (int) round($occupied / $section->aforo_maximo * 100)) : 0 }}%"></span></div></div></td>
-                            <td><span class="cell-primary">{{ $enrollment->fecha_matricula?->format('d/m/Y') }}</span><small class="cell-muted">{{ \App\Support\SchoolLabels::value($enrollment->tipo_matricula) }}</small></td>
-                            <td><span class="status-badge status-{{ $enrollment->estado }}"><i class="fa-solid fa-circle"></i>{{ \App\Support\SchoolLabels::value($enrollment->estado) }}</span></td>
-                            <td><span class="movement-count"><i class="fa-solid fa-arrow-right-arrow-left"></i>{{ $enrollment->movimientos_count }}</span></td>
-                            <td><div class="row-actions"><button class="table-action" type="button" title="Ver historial" aria-label="Ver historial" data-enrollment-history data-endpoint="{{ $resourceBase }}/{{ $enrollment->id }}"><i class="fa-solid fa-clock-rotate-left"></i></button>@if(in_array($enrollment->estado, ['pre_matriculado', 'matriculado'], true))<button class="table-action" type="button" title="Registrar movimiento" aria-label="Registrar movimiento" data-enrollment-move data-endpoint="{{ $resourceBase }}/{{ $enrollment->id }}/movimientos" data-name="{{ trim(($enrollment->estudiante?->nombres ?? '').' '.($enrollment->estudiante?->apellido_paterno ?? '')) }}" data-grade="{{ $grade?->id }}" data-section="{{ $section?->id }}"><i class="fa-solid fa-arrow-right-arrow-left"></i></button>@endif</div></td>
-                        </tr>
-                    @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </section>
@@ -87,7 +71,7 @@
                 <div class="modal-body">
                     <div class="enrollment-context-note"><i class="fa-solid fa-location-dot"></i><span>{{ $sede?->nombre }} <b>·</b> {{ $anio_escolar?->nombre }}</span><small>La vacante se confirma al guardar.</small></div>
                     <div class="form-grid form-grid-2 mt-4">
-                        <label class="form-field form-field-wide"><span>Estudiante *</span><select class="form-select" name="estudiante_id" required><option value="">Selecciona un estudiante sin matrícula en este año</option>@foreach($students as $student)<option value="{{ $student->id }}">{{ $student->apellido_paterno }} {{ $student->apellido_materno }} {{ $student->nombres }} · {{ $student->tipo_documento }} {{ $student->numero_documento }}</option>@endforeach</select><span class="invalid-feedback"></span></label>
+                        <label class="form-field form-field-wide"><span>Buscar estudiante *</span><input class="form-control mb-2" type="search" data-available-student-search placeholder="Nombre, documento o código SIAGIE"><select class="form-select" name="estudiante_id" required><option value="">Busca un estudiante sin matrícula en este año</option></select><span class="invalid-feedback"></span></label>
                         <label class="form-field form-field-wide"><span>Sección con vacante *</span><select class="form-select" name="seccion_id" required><option value="">Selecciona sección</option>@foreach($sections as $section)<option value="{{ $section->id }}" data-grade="{{ $section->grado_id }}" data-level="{{ $section->grado?->nivel?->nombre }}" data-occupied="{{ $section->matriculas_ocupadas_count }}" data-capacity="{{ $section->aforo_maximo }}" @disabled((int) $section->matriculas_ocupadas_count >= (int) $section->aforo_maximo)>{{ $section->grado?->nivel?->nombre }} · {{ $section->grado?->nombre }} · {{ $section->nombre }} ({{ $section->matriculas_ocupadas_count }}/{{ $section->aforo_maximo }})</option>@endforeach</select><span class="invalid-feedback"></span></label>
                         <label class="form-field"><span>Fecha de matrícula *</span><input class="form-control" type="date" name="fecha_matricula" value="{{ now()->toDateString() }}" required><span class="invalid-feedback"></span></label>
                         <label class="form-field"><span>Tipo de matrícula *</span><select class="form-select" name="tipo_matricula"><option value="regular">Regular</option><option value="traslado_ingreso">Traslado de ingreso</option><option value="reincorporacion">Reincorporación</option></select><span class="invalid-feedback"></span></label>

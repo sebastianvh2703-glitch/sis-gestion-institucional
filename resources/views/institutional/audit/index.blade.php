@@ -9,11 +9,11 @@
 @section('content')
     <div class="module-heading saas-heading">
         <div><div class="eyebrow"><span class="eyebrow-line"></span> CONTROL <span class="eyebrow-dot">·</span> TRAZABILIDAD</div><h1>Auditoría <span class="heading-ampersand">del sistema</span></h1><p>{{ $global ? 'Registro global de cambios en la plataforma SaaS.' : 'Registro de operaciones críticas de tu institución.' }}</p></div>
-        <span class="audit-retention-note"><i class="fa-solid fa-shield-halved"></i> Registro de solo consulta · Máximo 500 eventos por filtro</span>
+        <span class="audit-retention-note"><i class="fa-solid fa-shield-halved"></i> Registro de solo consulta · Resultados paginados</span>
     </div>
 
     <section class="module-panel audit-panel">
-        <form class="audit-filter-grid" method="GET" action="{{ route('institutional.audit.index') }}">
+        <form class="audit-filter-grid" method="GET" action="{{ route('institutional.audit.index') }}" data-audit-filters>
             <label class="form-field"><span>Acción</span><input class="form-control" name="accion" value="{{ $filters['accion'] ?? '' }}" placeholder="CIERRE_PERIODO"></label>
             <label class="form-field"><span>Tabla afectada</span><input class="form-control" name="tabla_afectada" value="{{ $filters['tabla_afectada'] ?? '' }}" placeholder="anios_escolares"></label>
             <label class="form-field"><span>Usuario</span><select class="form-select" name="user_id"><option value="">Todos</option>@foreach($users as $user)<option value="{{ $user->id }}" @selected((string) ($filters['user_id'] ?? '') === (string) $user->id)>{{ $user->name }}</option>@endforeach</select></label>
@@ -24,20 +24,9 @@
         </form>
 
         <div class="table-responsive audit-table-wrap">
-            <table class="table align-middle" id="auditTable" data-date-column="{{ $global ? 1 : 0 }}">
+            <table class="table align-middle" id="auditTable" data-date-column="{{ $global ? 1 : 0 }}" data-source="{{ $dataUrl }}">
                 <thead><tr>@if($global)<th>Institución</th>@endif<th>Fecha</th><th>Acción</th><th>Registro afectado</th><th>Usuario</th><th>Detalle</th></tr></thead>
-                <tbody>
-                    @foreach($events as $event)
-                        <tr>
-                            @if($global)<td>{{ $event['institucion'] }}</td>@endif
-                            <td data-order="{{ $event['created_at'] }}">{{ \Illuminate\Support\Carbon::parse($event['created_at'])->format('d/m/Y H:i:s') }}</td>
-                            <td data-search="{{ $event['accion'] }}"><span class="audit-action-tag" title="{{ $event['accion'] }}">{{ \App\Support\SchoolLabels::action($event['accion']) }}</span></td>
-                            <td data-search="{{ $event['tabla_afectada'] }} #{{ $event['registro_id'] }}"><span class="cell-primary">{{ \App\Support\SchoolLabels::table($event['tabla_afectada']) }}</span><small class="cell-muted">Registro #{{ $event['registro_id'] }}</small></td>
-                            <td>{{ $event['usuario'] }}</td>
-                            <td><button class="btn btn-sm btn-light" type="button" data-audit-detail data-id="{{ $event['id'] }}"><i class="fa-regular fa-eye me-1"></i>Comparar</button></td>
-                        </tr>
-                    @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </section>

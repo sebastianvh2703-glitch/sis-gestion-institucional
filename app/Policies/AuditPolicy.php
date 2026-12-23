@@ -6,14 +6,15 @@ namespace App\Policies;
 
 use App\Models\Institucion;
 use App\Models\User;
+use App\Services\Institutional\RolePermissionAccess;
 
 class AuditPolicy
 {
+    public function __construct(private readonly RolePermissionAccess $permissions) {}
+
     public function viewInstitution(User $user, Institucion $institution): bool
     {
-        return (bool) $user->es_superadmin
-            || ((int) $user->institucion_id === (int) $institution->id
-                && $user->roles()->where('institucion_id', $institution->id)->where('name', 'promotor_director')->exists());
+        return $this->permissions->allows($user, $institution, 'institucional.auditoria.ver');
     }
 
     public function viewGlobal(User $user): bool

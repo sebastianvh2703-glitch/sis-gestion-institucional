@@ -17,8 +17,8 @@
     </div>
 
     <section class="module-summary-strip">
-        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-children"></i></span><span><small>FICHAS REGISTRADAS</small><strong>{{ number_format($students->count()) }}</strong></span></div>
-        <div><span class="summary-symbol summary-green"><i class="fa-solid fa-circle-check"></i></span><span><small>ESTUDIANTES ACTIVOS</small><strong>{{ number_format($students->where('estado_general', 'activo')->count()) }}</strong></span></div>
+        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-children"></i></span><span><small>FICHAS REGISTRADAS</small><strong>{{ number_format($students_count) }}</strong></span></div>
+        <div><span class="summary-symbol summary-green"><i class="fa-solid fa-circle-check"></i></span><span><small>ESTUDIANTES ACTIVOS</small><strong>{{ number_format($active_students_count) }}</strong></span></div>
         <div><span class="summary-symbol summary-gold"><i class="fa-solid fa-calendar-days"></i></span><span><small>AÑO ESCOLAR</small><strong>{{ $anio_escolar?->anio ?? 'Sin activar' }}</strong></span></div>
         <div class="summary-context"><i class="fa-solid fa-location-dot"></i> {{ $sede?->nombre ?? 'Sin sede activa' }}</div>
     </section>
@@ -27,27 +27,16 @@
         <div class="records-toolbar">
             <div><span class="section-kicker">PADRÓN INSTITUCIONAL</span><h2>Directorio de estudiantes</h2></div>
             <label class="records-filter"><i class="fa-solid fa-filter"></i><span class="visually-hidden">Filtrar por estado</span>
-                <select class="form-select" data-student-state-filter>
+                <select class="form-select" data-student-state-filter data-selected="{{ request('estado') }}">
                     <option value="">Todos los estados</option>
                     <option value="activo">Activo</option><option value="retirado">Retirado</option><option value="trasladado">Trasladado</option><option value="egresado">Egresado</option>
                 </select>
             </label>
         </div>
         <div class="table-responsive records-table-wrap">
-            <table class="table records-table align-middle" id="studentsTable">
+            <table class="table records-table align-middle" id="studentsTable" data-source="{{ $dataUrl }}">
                 <thead><tr><th>Estudiante</th><th>Familia</th><th>Matrícula {{ $anio_escolar?->anio }}</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody>
-                    @foreach($students as $student)
-                        @php($enrollment = $student->matriculas->first())
-                        <tr data-state="{{ $student->estado_general }}">
-                            <td><div class="person-cell"><span class="person-avatar">{{ mb_strtoupper(mb_substr($student->nombres, 0, 1).mb_substr($student->apellido_paterno, 0, 1)) }}</span><span><strong>{{ trim($student->nombres.' '.$student->apellido_paterno.' '.$student->apellido_materno) }}</strong><small>{{ $student->fecha_nacimiento?->age }} años · {{ $student->sexo === 'F' ? 'Femenino' : 'Masculino' }}</small><small>{{ $student->tipo_documento }} {{ $student->numero_documento }} · SIAGIE {{ $student->codigo_estudiante_siagie ?: 'pendiente' }}</small></span></div></td>
-                            <td><span class="family-count"><i class="fa-solid fa-user-group"></i>{{ $student->apoderados_count }} apoderado(s)</span></td>
-                            <td>@if($enrollment)<span class="cell-primary">{{ $enrollment->seccion?->grado?->nivel?->nombre }} · {{ $enrollment->seccion?->grado?->nombre }}</span><small class="cell-muted">Sección {{ $enrollment->seccion?->nombre }} · {{ \App\Support\SchoolLabels::value($enrollment->estado) }}</small>@else<span class="cell-muted">Sin matrícula para el año activo</span>@endif</td>
-                            <td><span class="status-badge status-{{ $student->estado_general }}"><i class="fa-solid fa-circle"></i>{{ \App\Support\SchoolLabels::value($student->estado_general) }}</span></td>
-                            <td><div class="row-actions"><button class="table-action" type="button" title="Editar ficha" aria-label="Editar ficha" data-student-edit data-endpoint="{{ $resourceBase }}/{{ $student->id }}"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action action-danger" type="button" title="Archivar ficha" aria-label="Archivar ficha" data-student-delete data-endpoint="{{ $resourceBase }}/{{ $student->id }}" data-name="{{ trim($student->nombres.' '.$student->apellido_paterno) }}"><i class="fa-regular fa-trash-can"></i></button></div></td>
-                        </tr>
-                    @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </section>
@@ -56,7 +45,7 @@
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content record-modal">
                 <div class="modal-header record-modal-header"><div><span class="section-kicker">FICHA ESTUDIANTIL</span><h2 class="modal-title" id="studentModalTitle">Nuevo estudiante</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-                <form data-student-form data-resource-base="{{ $resourceBase }}" novalidate>
+                <form data-student-form data-resource-base="{{ $resourceBase }}" data-guardian-options-url="{{ $guardianOptionsUrl }}" novalidate>
                     <div class="modal-body">
                         <ul class="nav nav-pills record-tabs" role="tablist">
                             <li class="nav-item"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#studentTabPersonal"><span>01</span> Datos personales</button></li>
@@ -108,8 +97,8 @@
         <article class="guardian-card" data-guardian-card>
             <div class="guardian-card-head"><div><span class="guardian-number">FAMILIAR</span><strong data-guardian-title>Vínculo</strong></div><button type="button" class="table-action action-danger" aria-label="Quitar apoderado" data-guardian-remove><i class="fa-solid fa-xmark"></i></button></div>
             <div class="form-grid form-grid-2 guardian-mode-row">
-                <label class="form-field"><span>Apoderado *</span><select class="form-select" data-guardian-mode><option value="existing">Asociar existente</option><option value="new">Crear apoderado</option></select></label>
-                <label class="form-field" data-existing-wrap><span>Persona registrada *</span><select class="form-select" data-guardian-id><option value="">Selecciona apoderado</option>@foreach($guardians as $guardian)<option value="{{ $guardian->id }}">{{ $guardian->apellido_paterno }} {{ $guardian->apellido_materno }} {{ $guardian->nombres }} · {{ $guardian->numero_documento }}</option>@endforeach</select><span class="invalid-feedback"></span></label>
+                <label class="form-field"><span>Apoderado *</span>                <select class="form-select" data-guardian-mode><option value="existing">Asociar existente</option><option value="new">Crear apoderado</option></select></label>
+                <label class="form-field" data-existing-wrap><span>Buscar persona registrada *</span><input class="form-control mb-2" type="search" data-guardian-search placeholder="Nombre o documento"><select class="form-select" data-guardian-id><option value="">Escribe para buscar apoderado</option></select><span class="invalid-feedback"></span></label>
             </div>
             <div class="form-grid form-grid-3 mt-3" data-new-fields hidden>
                 <label class="form-field"><span>Tipo de documento *</span><select class="form-select" data-new-field="tipo_documento"><option>DNI</option><option>CE</option><option>PASAPORTE</option></select><span class="invalid-feedback"></span></label>

@@ -14,7 +14,9 @@ use App\Models\Seccion;
 use App\Models\Sede;
 use App\Services\Audit\AuditLogger;
 use App\Services\Institutional\PlanFeatureAccess;
+use App\Support\DataTableParameters;
 use App\Support\QuotaUsage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +30,7 @@ class EnrollmentService
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    /** @return array{enrollments: \Illuminate\Database\Eloquent\Collection, students: \Illuminate\Database\Eloquent\Collection, sections: \Illuminate\Database\Eloquent\Collection, students_used: int, student_limit: int|null, quota_percent: float|null, quota_label: string|null, quota_bar_width: float|null, plan_name: string|null} */
+    /** @return array{active_enrollments_count:int,sections:\Illuminate\Database\Eloquent\Collection,students_used:int,student_limit:int|null,quota_percent:float|null,quota_label:string|null,quota_bar_width:float|null,plan_name:string|null} */
     public function listing(Institucion $institution, Sede $sede, AnioEscolar $schoolYear): array
     {
         Gate::authorize('viewEnrollments', $institution);
@@ -36,28 +38,21 @@ class EnrollmentService
         $subscription = $this->planFeatures->currentSubscription($institution);
         $used = $this->activeStudentCount($institution, $schoolYear);
         $limit = $this->planFeatures->effectiveLimit($subscription, 'max_estudiantes');
+        $base = Matricula::query()->forInstitution((int) $institution->id)
+            ->forSede((int) $sede->id)->where('matriculas.anio_escolar_id', (int) $schoolYear->id);
+        $sections = Seccion::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->forAnioEscolar((int) $schoolYear->id)->where('activo', true)
+            ->with('grado.nivel')
+            ->withCount(['matriculas as matriculas_ocupadas_count' => fn ($query) => $query->whereIn('estado', self::ACTIVE_ENROLLMENT_STATES)])
+            ->orderBy('grado_id')->orderBy('nombre')->get();
+
         return [
-            'enrollments' => Matricula::query()->forInstitution((int) $institution->id)
-                ->forSede((int) $sede->id)->forAnioEscolar((int) $schoolYear->id)
-                ->with([
-                    'estudiante:id,institucion_id,codigo_estudiante_siagie,tipo_documento,numero_documento,nombres,apellido_paterno,apellido_materno',
-                    'seccion' => fn ($query) => $query->with('grado.nivel')
-                        ->withCount(['matriculas as matriculas_ocupadas_count' => fn ($matriculas) => $matriculas
-                            ->whereIn('estado', self::ACTIVE_ENROLLMENT_STATES)]),
-                ])
-                ->withCount('movimientos')
-                ->withCount(['cuentasPorCobrar as cuotas_impagas_count' => fn ($query) => $query
-                    ->where('saldo_pendiente', '>', 0)->whereIn('estado', ['pendiente', 'pagado_parcial', 'vencido'])])
-                ->orderBy('estado')->orderBy('codigo_matricula')->get(),
-            'students' => Estudiante::query()->forInstitution((int) $institution->id)
+            'active_enrollments_count' => (clone $base)->whereIn('estado', self::ACTIVE_ENROLLMENT_STATES)->count(),
+            'sections' => $sections,
+            'available_students_count' => Estudiante::query()->forInstitution((int) $institution->id)
                 ->where('estado_general', 'activo')
-                ->whereDoesntHave('matriculas', fn ($query) => $query->withTrashed()->where('anio_escolar_id', $schoolYear->id))
-                ->orderBy('apellido_paterno')->orderBy('nombres')->get(),
-            'sections' => Seccion::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
-                ->forAnioEscolar((int) $schoolYear->id)->where('activo', true)
-                ->with('grado.nivel')
-                ->withCount(['matriculas as matriculas_ocupadas_count' => fn ($query) => $query->whereIn('estado', self::ACTIVE_ENROLLMENT_STATES)])
-                ->orderBy('grado_id')->orderBy('nombre')->get(),
+                ->whereDoesntHave('matriculas', fn ($query) => $query->withTrashed()->where('anio_escolar_id', $schoolYear->id))->count(),
+            'available_seats' => (int) $sections->sum(fn (Seccion $section): int => max(0, (int) $section->aforo_maximo - (int) $section->matriculas_ocupadas_count)),
             'students_used' => $used,
             'student_limit' => $limit,
             'quota_percent' => QuotaUsage::percentage($used, $limit),
@@ -65,6 +60,132 @@ class EnrollmentService
             'quota_bar_width' => QuotaUsage::barWidth(QuotaUsage::percentage($used, $limit)),
             'plan_name' => $subscription?->plan?->nombre,
         ];
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array{draw:int,recordsTotal:int,recordsFiltered:int,data:array<int,array<string,mixed>>}
+     */
+    public function dataTable(
+        Institucion $institution,
+        Sede $sede,
+        AnioEscolar $schoolYear,
+        DataTableParameters $parameters,
+        array $filters,
+    ): array {
+        Gate::authorize('viewEnrollments', $institution);
+        $this->assertContext($institution, $sede, $schoolYear);
+
+        $base = Matricula::query()->forInstitution((int) $institution->id)
+            ->forSede((int) $sede->id)->where('matriculas.anio_escolar_id', (int) $schoolYear->id);
+        $recordsTotal = (clone $base)->count();
+        $query = (clone $base);
+
+        if (filled($filters['estado'] ?? null)) {
+            $query->where('matriculas.estado', $filters['estado']);
+        }
+        if (filled($filters['grado'] ?? null)) {
+            $query->whereHas('seccion', fn (Builder $section) => $section->where('grado_id', (int) $filters['grado']));
+        }
+        if (filled($filters['seccion'] ?? null)) {
+            $query->where('matriculas.seccion_id', (int) $filters['seccion']);
+        }
+        if (filled($filters['nivel'] ?? null)) {
+            $query->whereHas('seccion.grado.nivel', fn (Builder $level) => $level->where('nombre', $filters['nivel']));
+        }
+        if ($parameters->search !== '') {
+            $pattern = '%'.DataTableParameters::escapeLike($parameters->search).'%';
+            $query->where(function (Builder $search) use ($pattern): void {
+                $search->whereRaw("matriculas.codigo_matricula LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('estudiante', function (Builder $student) use ($pattern): void {
+                        $student->where(function (Builder $terms) use ($pattern): void {
+                            foreach (['nombres', 'apellido_paterno', 'apellido_materno', 'numero_documento', 'codigo_estudiante_siagie'] as $column) {
+                                $terms->orWhereRaw("estudiantes.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+                            }
+                        });
+                    })
+                    ->orWhereHas('seccion.grado', fn (Builder $grade) => $grade->whereRaw("grados.nombre LIKE ? ESCAPE '!'", [$pattern]))
+                    ->orWhereHas('seccion', fn (Builder $section) => $section->whereRaw("secciones.nombre LIKE ? ESCAPE '!'", [$pattern]))
+                    ->orWhereHas('seccion.grado.nivel', fn (Builder $level) => $level->whereRaw("niveles_educativos.nombre LIKE ? ESCAPE '!'", [$pattern]));
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+        $rows = $query
+            ->leftJoin('estudiantes as student_order', 'student_order.id', '=', 'matriculas.estudiante_id')
+            ->leftJoin('secciones as section_order', 'section_order.id', '=', 'matriculas.seccion_id')
+            ->leftJoin('grados as grade_order', 'grade_order.id', '=', 'section_order.grado_id')
+            ->leftJoin('niveles_educativos as level_order', 'level_order.id', '=', 'grade_order.nivel_id')
+            ->select('matriculas.*')
+            ->with([
+                'estudiante:id,institucion_id,codigo_estudiante_siagie,tipo_documento,numero_documento,nombres,apellido_paterno,apellido_materno',
+                'seccion' => fn ($section) => $section->with('grado.nivel')
+                    ->withCount(['matriculas as matriculas_ocupadas_count' => fn ($matriculas) => $matriculas
+                        ->whereIn('estado', self::ACTIVE_ENROLLMENT_STATES)]),
+            ])
+            ->withCount('movimientos')
+            ->withCount(['cuentasPorCobrar as cuotas_impagas_count' => fn ($accounts) => $accounts
+                ->where('saldo_pendiente', '>', 0)->whereIn('estado', ['pendiente', 'pagado_parcial', 'vencido'])])
+            ->orderBy($parameters->orderColumn ?? 'student_order.apellido_paterno', $parameters->orderDirection)
+            ->orderBy('matriculas.id')
+            ->offset($parameters->start)->limit($parameters->length)->get();
+
+        $data = $rows->map(static function (Matricula $enrollment): array {
+            $student = $enrollment->estudiante;
+            $section = $enrollment->seccion;
+            $grade = $section?->grado;
+            $capacity = (int) ($section?->aforo_maximo ?? 0);
+            $occupied = (int) ($section?->matriculas_ocupadas_count ?? 0);
+
+            return [
+                'id' => (int) $enrollment->id,
+                'codigo' => $enrollment->codigo_matricula,
+                'estudiante' => trim(($student?->nombres ?? '').' '.($student?->apellido_paterno ?? '').' '.($student?->apellido_materno ?? '')),
+                'iniciales' => mb_strtoupper(mb_substr($student?->nombres ?? '?', 0, 1).mb_substr($student?->apellido_paterno ?? '', 0, 1)),
+                'tipo_documento' => $student?->tipo_documento,
+                'numero_documento' => $student?->numero_documento,
+                'codigo_siagie' => $student?->codigo_estudiante_siagie,
+                'nivel' => $grade?->nivel?->nombre,
+                'grado' => $grade?->nombre,
+                'grado_id' => $grade?->id,
+                'seccion' => $section?->nombre,
+                'seccion_id' => $section?->id,
+                'aforo' => $capacity,
+                'ocupadas' => $occupied,
+                'fecha_matricula' => $enrollment->fecha_matricula?->format('Y-m-d'),
+                'tipo_matricula' => $enrollment->tipo_matricula,
+                'estado' => $enrollment->estado,
+                'movimientos_count' => (int) $enrollment->movimientos_count,
+                'cuotas_impagas_count' => (int) $enrollment->cuotas_impagas_count,
+            ];
+        })->all();
+
+        return $parameters->response($recordsTotal, $recordsFiltered, $data);
+    }
+
+    /** @return array<int, array{id:int,label:string}> */
+    public function availableStudentOptions(Institucion $institution, AnioEscolar $schoolYear, string $search): array
+    {
+        Gate::authorize('viewEnrollments', $institution);
+        abort_unless((int) $schoolYear->institucion_id === (int) $institution->id, 404);
+
+        $query = Estudiante::query()->forInstitution((int) $institution->id)
+            ->where('estado_general', 'activo')
+            ->whereDoesntHave('matriculas', fn ($matriculas) => $matriculas->withTrashed()->where('anio_escolar_id', $schoolYear->id));
+        if (trim($search) !== '') {
+            $pattern = '%'.DataTableParameters::escapeLike(trim($search)).'%';
+            $query->where(function (Builder $builder) use ($pattern): void {
+                foreach (['nombres', 'apellido_paterno', 'apellido_materno', 'numero_documento', 'codigo_estudiante_siagie'] as $column) {
+                    $builder->orWhereRaw("estudiantes.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+                }
+            });
+        }
+
+        return $query->orderBy('apellido_paterno')->orderBy('nombres')->limit(25)->get()
+            ->map(static fn (Estudiante $student): array => [
+                'id' => (int) $student->id,
+                'label' => trim($student->apellido_paterno.' '.$student->apellido_materno.' '.$student->nombres)
+                    .' · '.$student->tipo_documento.' '.$student->numero_documento,
+            ])->all();
     }
 
     public function find(Institucion $institution, Sede $sede, AnioEscolar $schoolYear, int $enrollmentId): Matricula

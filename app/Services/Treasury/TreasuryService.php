@@ -23,7 +23,9 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Institutional\PlanFeatureAccess;
 use App\Services\Notifications\NotificationCenterService;
+use App\Support\DataTableParameters;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -518,21 +520,8 @@ class TreasuryService
         Gate::authorize('treasury.view', $institution);
         $this->assertContext($institution, $sede, $year);
         return [
-            'comprobantes' => ComprobanteElectronico::query()
-                ->select('comprobantes_electronicos.*')
-                ->join('pagos_recibos as pago_scope', 'pago_scope.id', '=', 'comprobantes_electronicos.pago_id')
-                ->join('sedes as sede_scope', 'sede_scope.id', '=', 'pago_scope.sede_id')
-                ->where('sede_scope.institucion_id', $institution->id)
-                ->where('pago_scope.sede_id', $sede->id)
-                ->when(filled($filters['estado_sunat'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.estado_sunat', $filters['estado_sunat']))
-                ->when(filled($filters['desde'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.created_at', '>=', $filters['desde'].' 00:00:00'))
-                ->when(filled($filters['hasta'] ?? null), fn ($q) => $q->where('comprobantes_electronicos.created_at', '<', CarbonImmutable::parse($filters['hasta'])->addDay()->toDateString().' 00:00:00'))
-                ->with(['pago.apoderadoPagador', 'pago.usuarioRegistro', 'pago.detalles.cuenta.matricula.estudiante'])
-                ->orderByDesc('comprobantes_electronicos.created_at')->limit(300)->get(),
-            'egresos' => ProveedorEgreso::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
-                ->when(filled($filters['desde'] ?? null), fn ($q) => $q->where('fecha_egreso', '>=', $filters['desde']))
-                ->when(filled($filters['hasta'] ?? null), fn ($q) => $q->where('fecha_egreso', '<=', $filters['hasta']))
-                ->with(['caja', 'usuarioRegistro'])->latest('fecha_egreso')->limit(300)->get(),
+            'receipts_count' => $this->applyReceiptFilters($this->receiptQuery($institution, $sede, $year), $filters)->count(),
+            'expenses_count' => $this->applyExpenseFilters($this->expenseQuery($institution, $sede, $year), $filters)->count(),
             'cajas' => CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
                 ->with(['cajero:id,name', 'sede:id,nombre'])->latest('fecha_apertura')->limit(30)->get(),
             'openCashbox' => CajaChica::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
@@ -541,6 +530,167 @@ class TreasuryService
                 ->with('usuario:id,name')->latest('fecha_proceso')->limit(30)->get(),
             'current_year' => (int) $year->anio,
         ];
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array{draw:int,recordsTotal:int,recordsFiltered:int,data:array<int,array<string,mixed>>}
+     */
+    public function receiptDataTable(
+        Institucion $institution,
+        Sede $sede,
+        AnioEscolar $year,
+        DataTableParameters $parameters,
+        array $filters,
+    ): array {
+        $this->authorizeMovements($institution, $sede, $year);
+        $base = $this->receiptQuery($institution, $sede, $year);
+        $recordsTotal = (clone $base)->count();
+        $query = $this->applyReceiptFilters(clone $base, $filters);
+        $this->searchReceipts($query, $parameters->search);
+        $recordsFiltered = (clone $query)->count();
+        $rows = $query->with(['pago.apoderadoPagador', 'pago.usuarioRegistro', 'pago.detalles.cuenta.matricula.estudiante'])
+            ->orderBy($parameters->orderColumn ?? 'comprobantes_electronicos.created_at', $parameters->orderDirection)
+            ->orderBy('comprobantes_electronicos.id')
+            ->offset($parameters->start)->limit($parameters->length)->get();
+
+        $data = $rows->map(static function (ComprobanteElectronico $document): array {
+            $payment = $document->pago;
+            $detail = $payment?->detalles->first();
+            $student = $detail?->cuenta?->matricula?->estudiante;
+
+            return [
+                'id' => (int) $document->id,
+                'pago_id' => (int) ($payment?->id ?? 0),
+                'serie' => $document->serie,
+                'correlativo' => (int) $document->correlativo,
+                'tipo_comprobante' => $document->tipo_comprobante,
+                'cliente' => $document->cliente_nombre_razon,
+                'cliente_tipo_doc' => $document->cliente_tipo_doc,
+                'cliente_num_doc' => $document->cliente_num_doc,
+                'estudiante' => trim(($student?->nombres ?? '').' '.($student?->apellido_paterno ?? '')) ?: '—',
+                'concepto' => $detail?->cuenta?->descripcion_cuota ?? 'Pago aplicado',
+                'total' => $document->total,
+                'igv' => $document->igv,
+                'estado_sunat' => $document->estado_sunat,
+                'pago_estado' => $payment?->estado,
+                'created_at' => $document->created_at?->toIso8601String(),
+                'ticket_url' => url('/tesoreria/movimientos/comprobantes/'.$document->id.'/ticket'),
+                'void_url' => url('/tesoreria/caja/pagos/'.($payment?->id ?? 0).'/anular'),
+            ];
+        })->all();
+
+        return $parameters->response($recordsTotal, $recordsFiltered, $data);
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array{draw:int,recordsTotal:int,recordsFiltered:int,data:array<int,array<string,mixed>>}
+     */
+    public function expenseDataTable(
+        Institucion $institution,
+        Sede $sede,
+        AnioEscolar $year,
+        DataTableParameters $parameters,
+        array $filters,
+    ): array {
+        $this->authorizeMovements($institution, $sede, $year);
+        $base = $this->expenseQuery($institution, $sede, $year);
+        $recordsTotal = (clone $base)->count();
+        $query = $this->applyExpenseFilters(clone $base, $filters);
+        $this->searchExpenses($query, $parameters->search);
+        $recordsFiltered = (clone $query)->count();
+        $rows = $query->with(['caja', 'usuarioRegistro'])
+            ->orderBy($parameters->orderColumn ?? 'fecha_egreso', $parameters->orderDirection)
+            ->orderBy('proveedores_egresos.id')
+            ->offset($parameters->start)->limit($parameters->length)->get();
+
+        $data = $rows->map(static fn (ProveedorEgreso $expense): array => [
+            'id' => (int) $expense->id,
+            'fecha_egreso' => $expense->fecha_egreso?->format('Y-m-d'),
+            'razon_social' => $expense->razon_social_proveedor,
+            'ruc' => $expense->ruc_proveedor ?: 'Sin RUC',
+            'concepto' => $expense->concepto_egreso,
+            'tipo_documento' => $expense->tipo_documento_sustento,
+            'numero_documento' => $expense->numero_documento,
+            'caja_id' => $expense->caja_id,
+            'monto' => $expense->monto,
+            'usuario' => $expense->usuarioRegistro?->name ?? '—',
+        ])->all();
+
+        return $parameters->response($recordsTotal, $recordsFiltered, $data);
+    }
+
+    private function authorizeMovements(Institucion $institution, Sede $sede, AnioEscolar $year): void
+    {
+        $this->planFeatures->abortUnlessAllowed($institution, 'tesoreria', request());
+        Gate::authorize('treasury.view', $institution);
+        $this->assertContext($institution, $sede, $year);
+    }
+
+    private function receiptQuery(Institucion $institution, Sede $sede, AnioEscolar $year): Builder
+    {
+        return ComprobanteElectronico::query()->whereHas('pago', fn (Builder $payment) => $payment
+            ->where('sede_id', $sede->id)
+            ->whereHas('sede', fn (Builder $site) => $site->where('institucion_id', $institution->id))
+            ->whereHas('detalles.cuenta', fn (Builder $account) => $account->forAnioEscolar((int) $year->id)));
+    }
+
+    private function expenseQuery(Institucion $institution, Sede $sede, AnioEscolar $year): Builder
+    {
+        return ProveedorEgreso::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
+            ->where('fecha_egreso', '>=', $year->fecha_inicio->toDateString())
+            ->where('fecha_egreso', '<', $year->fecha_fin->addDay()->toDateString());
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function applyReceiptFilters(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when(filled($filters['estado_sunat'] ?? null), fn (Builder $builder) => $builder->where('comprobantes_electronicos.estado_sunat', $filters['estado_sunat']))
+            ->when(filled($filters['desde'] ?? null), fn (Builder $builder) => $builder->where('comprobantes_electronicos.created_at', '>=', $filters['desde'].' 00:00:00'))
+            ->when(filled($filters['hasta'] ?? null), fn (Builder $builder) => $builder->where('comprobantes_electronicos.created_at', '<', CarbonImmutable::parse($filters['hasta'])->addDay()->toDateString().' 00:00:00'));
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function applyExpenseFilters(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when(filled($filters['desde'] ?? null), fn (Builder $builder) => $builder->where('fecha_egreso', '>=', $filters['desde']))
+            ->when(filled($filters['hasta'] ?? null), fn (Builder $builder) => $builder->where(
+                'fecha_egreso', '<', CarbonImmutable::parse($filters['hasta'])->addDay()->toDateString(),
+            ));
+    }
+
+    private function searchReceipts(Builder $query, string $search): void
+    {
+        if ($search === '') return;
+        $pattern = '%'.DataTableParameters::escapeLike($search).'%';
+        $query->where(function (Builder $builder) use ($pattern): void {
+            foreach (['serie', 'cliente_nombre_razon', 'cliente_num_doc', 'estado_sunat'] as $column) {
+                $builder->orWhereRaw("comprobantes_electronicos.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+            }
+            $builder->orWhereRaw("CAST(comprobantes_electronicos.correlativo AS CHAR) LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('pago', fn (Builder $payment) => $payment
+                    ->whereRaw("pagos_recibos.numero_operacion_interna LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('detalles.cuenta.matricula.estudiante', function (Builder $student) use ($pattern): void {
+                        $student->where(function (Builder $terms) use ($pattern): void {
+                            foreach (['nombres', 'apellido_paterno', 'apellido_materno'] as $column) {
+                                $terms->orWhereRaw("estudiantes.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+                            }
+                        });
+                    }));
+        });
+    }
+
+    private function searchExpenses(Builder $query, string $search): void
+    {
+        if ($search === '') return;
+        $pattern = '%'.DataTableParameters::escapeLike($search).'%';
+        $query->where(function (Builder $builder) use ($pattern): void {
+            foreach (['razon_social_proveedor', 'ruc_proveedor', 'concepto_egreso', 'numero_documento'] as $column) {
+                $builder->orWhereRaw("proveedores_egresos.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+            }
+            $builder->orWhereHas('usuarioRegistro', fn (Builder $user) => $user->whereRaw("users.name LIKE ? ESCAPE '!'", [$pattern]));
+        });
     }
 
     /** @param array<string, mixed> $data */

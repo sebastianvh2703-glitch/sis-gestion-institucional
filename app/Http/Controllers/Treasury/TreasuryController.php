@@ -15,6 +15,7 @@ use App\Http\Requests\Treasury\StoreExpenseRequest;
 use App\Http\Requests\Treasury\TreasuryActionRequest;
 use App\Http\Requests\Treasury\TreasuryMovementsRequest;
 use App\Http\Requests\Treasury\TreasuryRequest;
+use App\Http\Requests\Treasury\TreasuryTableRequest;
 use App\Http\Resources\Treasury\ConceptoCobroResource;
 use App\Http\Resources\Treasury\PaymentReceiptResource;
 use App\Http\Resources\Treasury\TreasuryDebtorResource;
@@ -23,6 +24,7 @@ use App\Models\Institucion;
 use App\Models\Sede;
 use App\Services\Treasury\TreasuryService;
 use App\Support\JsonApiResponse;
+use App\Support\DataTableParameters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
@@ -114,7 +116,48 @@ class TreasuryController extends Controller
     {
         return view('treasury.movements', $service->movementsPage(
             $this->institution($request), $this->sede($request), $this->year($request), $request->user(), $request->validated(),
-        ) + ['expenseUrl' => route('treasury.movements.expenses'), 'ticketBase' => url('/tesoreria/movimientos/comprobantes')]);
+        ) + [
+            'expenseUrl' => route('treasury.movements.expenses'),
+            'receiptsDataUrl' => route('treasury.movements.receipts.data'),
+            'expensesDataUrl' => route('treasury.movements.expenses.data'),
+            'ticketBase' => url('/tesoreria/movimientos/comprobantes'),
+        ]);
+    }
+
+    public function receiptData(TreasuryTableRequest $request, TreasuryService $service): JsonResponse
+    {
+        $columns = [
+            0 => 'comprobantes_electronicos.created_at',
+            1 => 'comprobantes_electronicos.cliente_nombre_razon',
+            2 => 'comprobantes_electronicos.id',
+            3 => 'comprobantes_electronicos.total',
+            4 => 'comprobantes_electronicos.estado_sunat',
+        ];
+
+        return response()->json($service->receiptDataTable(
+            $this->institution($request), $this->sede($request), $this->year($request),
+            DataTableParameters::fromRequest($request, $columns, 'comprobantes_electronicos.created_at', 'desc'),
+            $request->validated(),
+        ));
+    }
+
+    public function expenseData(TreasuryTableRequest $request, TreasuryService $service): JsonResponse
+    {
+        $columns = [
+            0 => 'proveedores_egresos.fecha_egreso',
+            1 => 'proveedores_egresos.razon_social_proveedor',
+            2 => 'proveedores_egresos.concepto_egreso',
+            3 => 'proveedores_egresos.numero_documento',
+            4 => 'proveedores_egresos.caja_id',
+            5 => 'proveedores_egresos.monto',
+            6 => 'proveedores_egresos.usuario_registro_id',
+        ];
+
+        return response()->json($service->expenseDataTable(
+            $this->institution($request), $this->sede($request), $this->year($request),
+            DataTableParameters::fromRequest($request, $columns, 'proveedores_egresos.fecha_egreso', 'desc'),
+            $request->validated(),
+        ));
     }
 
     public function storeExpense(StoreExpenseRequest $request, TreasuryService $service): JsonResponse
