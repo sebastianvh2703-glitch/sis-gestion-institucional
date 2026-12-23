@@ -10,7 +10,7 @@
         const $table = window.jQuery(tableElement);
         const table = $table.DataTable({
             language: {
-                url: 'https://cdn.datatables.net/plug-ins/2.3.8/i18n/es-ES.json',
+                url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><strong>Aún no hay sedes</strong><span>Registra una sede para organizar el servicio educativo.</span></div>',
                 zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos sedes</strong><span>Prueba con otro nombre, código local o dirección.</span></div>',
             },

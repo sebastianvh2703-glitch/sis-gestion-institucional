@@ -15,7 +15,7 @@
                 order: [[0, 'asc']],
                 autoWidth: false,
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/2.3.2/i18n/es-ES.json',
+                    url: document.querySelector('meta[name="datatable-language-url"]').content,
                     search: '',
                     searchPlaceholder: 'Buscar por DNI, SIAGIE o apellidos…',
                     lengthMenu: 'Mostrar _MENU_ fichas',

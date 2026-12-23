@@ -15,7 +15,7 @@
                 order: [[0, 'asc'], [1, 'asc']],
                 autoWidth: false,
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/2.3.2/i18n/es-ES.json',
+                    url: document.querySelector('meta[name="datatable-language-url"]').content,
                     search: '', searchPlaceholder: 'Buscar criterio o competencia…',
                     lengthMenu: 'Mostrar _MENU_ criterios', info: '_START_–_END_ de _TOTAL_ criterios',
                     zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos criterios</strong><span>Cambia la búsqueda o los filtros del período y área.</span></div>',

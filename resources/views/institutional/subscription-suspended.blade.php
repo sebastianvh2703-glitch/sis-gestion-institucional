@@ -6,8 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#f7f8fa">
     <title>Suscripción {{ $estadoBloqueoSuscripcion }} · {{ config('app.name', 'AulaCore') }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/font-faces.css') }}">
+    <link href="{{ asset('vendor/bootstrap/5.3.9/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
     <style>
         :root { color-scheme: light; }
         body { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: #f7f8fa; color: #172033; font-family: Manrope, system-ui, sans-serif; }

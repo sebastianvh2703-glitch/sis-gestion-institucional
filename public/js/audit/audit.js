@@ -6,7 +6,7 @@
         if (table && window.jQuery?.fn?.DataTable) {
             window.jQuery(table).DataTable({
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/2.3.2/i18n/es-ES.json',
+                    url: document.querySelector('meta[name="datatable-language-url"]').content,
                     emptyTable: '<div class="dt-empty-state"><i class="fa-regular fa-clipboard" aria-hidden="true"></i><strong>Aún no hay operaciones registradas</strong><span>Los cambios sensibles aparecerán aquí con su fecha y responsable.</span></div>',
                     zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i><strong>Sin resultados para esta búsqueda</strong><span>Cambia el término o ajusta los filtros aplicados.</span></div>',
                 },

@@ -109,7 +109,7 @@
         if (!window.jQuery?.fn?.DataTable || !tableElement) return;
         table = window.jQuery(tableElement).DataTable({
             language: {
-                url: 'https://cdn.datatables.net/plug-ins/2.3.8/i18n/es-ES.json',
+                url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-people-group" aria-hidden="true"></i><strong>Aún no hay personal registrado</strong><span>Agrega a los colaboradores para asignar roles y responsabilidades.</span></div>',
                 zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos colaboradores</strong><span>Prueba otro nombre, sede, rol o estado laboral.</span></div>',
             },

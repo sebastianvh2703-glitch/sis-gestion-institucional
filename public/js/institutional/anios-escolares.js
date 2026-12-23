@@ -12,7 +12,7 @@
         const $table = window.jQuery(tableElement);
         const table = $table.DataTable({
             language: {
-                url: 'https://cdn.datatables.net/plug-ins/2.3.8/i18n/es-ES.json',
+                url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-regular fa-calendar" aria-hidden="true"></i><strong>Aún no hay años escolares</strong><span>Crea el año para planificar períodos y matrículas.</span></div>',
                 zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos años escolares</strong><span>Cambia la búsqueda o revisa los filtros activos.</span></div>',
             },
