@@ -32,6 +32,7 @@ use App\Policies\TreasuryPolicy;
 use App\Policies\SocialPolicy;
 use App\Policies\AuditPolicy;
 use App\Policies\RiskAlertPolicy;
+use App\Policies\SiagieExportPolicy;
 use App\Policies\InstitucionPolicy;
 use App\Models\PersonalInstitucional;
 use App\Models\Role;
@@ -113,6 +114,8 @@ class AppServiceProvider extends ServiceProvider
             app(PortalPolicy::class)->viewReceipt($user, $receipt, $institution));
         Gate::define('analytics.view', fn (User $user, Institucion $institution): bool => app(AnalyticsPolicy::class)->view($user, $institution));
         Gate::define('evaluation.view', fn (User $user, Institucion $institution): bool => app(EvaluationPolicy::class)->viewInstitution($user, $institution));
+        Gate::define('siagie.nomina', fn (User $user, Institucion $institution): bool => app(SiagieExportPolicy::class)->nomina($user, $institution));
+        Gate::define('siagie.acta', fn (User $user, Institucion $institution): bool => app(SiagieExportPolicy::class)->acta($user, $institution));
         Gate::define('evaluation.manageCriteria', fn (User $user, Institucion $institution): bool => app(EvaluationPolicy::class)->manageCriteria($user, $institution));
         Gate::define('evaluation.recordGeneralAttendance', fn (User $user, Institucion $institution): bool => app(EvaluationPolicy::class)->recordGeneralAttendance($user, $institution));
         Gate::define('treasury.view', fn (User $user, Institucion $institution): bool => app(TreasuryPolicy::class)->view($user, $institution));
