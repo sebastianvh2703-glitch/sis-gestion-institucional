@@ -1,0 +1,15 @@
+@font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../vendor/fontsource-variable/manrope/5.3.2/files/manrope-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('../vendor/fontsource-variable/instrument-sans/5.3.1/files/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
+}

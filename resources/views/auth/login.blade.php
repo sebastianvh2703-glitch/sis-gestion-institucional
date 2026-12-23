@@ -21,12 +21,11 @@
             }
         })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-notify@1.0.6/dist/simple-notify.css">
+    <link rel="stylesheet" href="{{ asset('css/font-faces.css') }}">
+    <link href="{{ asset('vendor/bootstrap/5.3.9/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/simple-notify/1.0.6/simple-notify.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/sweetalert2/11.26.28/sweetalert2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="login-page">
@@ -113,9 +112,9 @@
     @if(session('notify'))
         <div id="flash-notify" hidden data-status="{{ session('notify.status', 'info') }}" data-title="{{ session('notify.title', '') }}" data-text="{{ session('notify.text', '') }}"></div>
     @endif
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/simple-notify@1.0.6/dist/simple-notify.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('vendor/bootstrap/5.3.9/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ asset('vendor/simple-notify/1.0.6/simple-notify.min.js') }}"></script>
+    <script src="{{ asset('vendor/sweetalert2/11.26.28/sweetalert2.all.min.js') }}"></script>
     <script src="{{ asset('js/app-core.js') }}" defer></script>
 </body>
 </html>

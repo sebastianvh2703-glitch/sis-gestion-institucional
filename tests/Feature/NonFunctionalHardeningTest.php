@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\ComprobanteElectronico;
 use App\Models\User;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 class NonFunctionalHardeningTest extends DemoFeatureTestCase
@@ -26,10 +28,16 @@ class NonFunctionalHardeningTest extends DemoFeatureTestCase
         $this->assertStringContainsString("'nonce-", $policy);
         $this->assertStringContainsString("script-src-attr 'none'", $policy);
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $policy);
+        $this->assertDoesNotMatchRegularExpression(
+            '~(?:https?:)?//(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|code\.jquery\.com|cdn\.datatables\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|fonts\.bunny\.net)~i',
+            $policy,
+        );
         $this->assertMatchesRegularExpression('/<script nonce="[A-Za-z0-9+\/=]+">/', $login->getContent());
+        $this->assertNoRemovedCdnUrls($login->getContent());
 
         $dashboard = $this->actingAs($this->director)->get('/dashboard')->assertOk();
         $this->assertMatchesRegularExpression('/<script nonce="[A-Za-z0-9+\/=]+">/', $dashboard->getContent());
+        $this->assertNoRemovedCdnUrls($dashboard->getContent());
 
         $this->app['auth']->forgetGuards();
         $this->withServerVariables(['HTTPS' => 'on'])->get('https://aulacore.test/up')
@@ -96,6 +104,76 @@ class NonFunctionalHardeningTest extends DemoFeatureTestCase
         $this->assertStringNotContainsString('vendor\\', $body);
     }
 
+    public function test_views_render_local_assets_and_every_vendor_reference_exists(): void
+    {
+        foreach (['/login', '/recuperar-contrasena', '/restablecer-contrasena/token'] as $uri) {
+            $this->assertNoRemovedCdnUrls($this->get($uri)->assertOk()->getContent());
+        }
+
+        $this->actingAs($this->director);
+        $this->subscription('enterprise');
+
+        foreach ([
+            '/dashboard',
+            '/institucional/sedes',
+            '/institucional/anios-escolares',
+            '/administracion/personal',
+            '/academica/secciones',
+            '/administracion/estudiantes',
+            '/administracion/matriculas',
+            '/academica/evaluacion/criterios',
+            '/tesoreria/conceptos',
+            '/tesoreria/movimientos',
+            '/institucional/auditoria',
+            '/analitica',
+        ] as $uri) {
+            $this->assertNoRemovedCdnUrls($this->get($uri)->assertOk()->getContent());
+        }
+
+        $receipt = ComprobanteElectronico::query()->where('serie', 'B001')->firstOrFail();
+        $this->assertNoRemovedCdnUrls(
+            $this->get('/tesoreria/movimientos/comprobantes/'.$receipt->id.'/ticket')->assertOk()->getContent(),
+        );
+
+        $this->subscription('enterprise')->update(['estado' => 'suspendida']);
+        $this->assertNoRemovedCdnUrls($this->get('/suscripcion/estado')->assertOk()->getContent());
+
+        $superAdmin = User::query()->where('email', 'superadmin@sistema.pe')->firstOrFail();
+        $this->actingAs($superAdmin)->withSession(['institucion_activa_id' => $this->institution->id]);
+        $this->assertNoRemovedCdnUrls($this->get('/saas/instituciones')->assertOk()->getContent());
+
+        $referencedAssets = [];
+        foreach (File::allFiles(resource_path('views')) as $view) {
+            $source = File::get($view->getPathname());
+            $this->assertNoRemovedCdnUrls($source);
+            preg_match_all('/asset\([\'"](vendor\/[^\'"]+)[\'"]\)/', $source, $matches);
+            $referencedAssets = array_merge($referencedAssets, $matches[1]);
+        }
+
+        $this->assertNotEmpty($referencedAssets);
+        foreach (array_unique($referencedAssets) as $asset) {
+            $this->assertFileExists(public_path($asset), "Missing local asset referenced by a Blade view: {$asset}");
+        }
+
+        foreach (File::allFiles(public_path('vendor')) as $file) {
+            if ($file->getExtension() !== 'css') {
+                continue;
+            }
+
+            preg_match_all('/url\([\'"]?([^\'")]+)[\'"]?\)/i', File::get($file->getPathname()), $urls);
+            foreach ($urls[1] as $url) {
+                if (preg_match('~^(?:data:|https?:|//|#)~i', $url)) {
+                    continue;
+                }
+
+                $this->assertFileExists(
+                    realpath(dirname($file->getPathname()).DIRECTORY_SEPARATOR.rawurldecode($url)) ?: dirname($file->getPathname()).DIRECTORY_SEPARATOR.rawurldecode($url),
+                    "Missing relative asset {$url} referenced by {$file->getRelativePathname()}",
+                );
+            }
+        }
+    }
+
     public function test_main_listings_render_with_lazy_loading_protection_enabled(): void
     {
         $this->assertTrue(app()->environment('testing'));
@@ -132,5 +210,13 @@ class NonFunctionalHardeningTest extends DemoFeatureTestCase
         $this->actingAs($superAdmin)->withSession(['institucion_activa_id' => $this->institution->id]);
         $this->get('/saas/instituciones')->assertOk();
         $this->get('/saas/planes')->assertOk();
+    }
+
+    private function assertNoRemovedCdnUrls(string $content): void
+    {
+        $this->assertDoesNotMatchRegularExpression(
+            '~(?:https?:)?//(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|code\.jquery\.com|cdn\.datatables\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|fonts\.bunny\.net)~i',
+            $content,
+        );
     }
 }

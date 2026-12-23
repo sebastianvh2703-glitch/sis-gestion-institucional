@@ -14,7 +14,7 @@
                 autoWidth: false,
                 order: [],
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/2.3.2/i18n/es-ES.json',
+                    url: document.querySelector('meta[name="datatable-language-url"]').content,
                     search: '', searchPlaceholder: 'Buscar movimiento…',
                     lengthMenu: 'Mostrar _MENU_ registros', info: '_START_–_END_ de _TOTAL_ registros',
                     emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i><strong>Aún no hay movimientos</strong><span>Los comprobantes y egresos aparecerán aquí cuando se registren.</span></div>',

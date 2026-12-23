@@ -149,6 +149,13 @@ Resumen de acceso probado: todos pueden abrir Dashboard y Notificaciones; Direcc
 - Vistas mantienen el diseño del login y CSP nonce; `public/js/auth/password-reset.js` usa `AppCore` para feedback y errores 422 con fallback HTML. Se reutilizó `password_reset_tokens`; no se añadieron migraciones.
 - Verificado: **97 tests / 1.504 aserciones**, `view:cache`, `php -l` en PHP nuevo/modificado y `node --check` del JS nuevo. No se modificó `.env`, ni se ejecutó `db:seed`, ni se tocó `sis_institucional`.
 
+## Slice 2 — Assets locales y CSP (completado, 22-12-2026)
+
+- Se retiraron las cargas externas de Bootstrap, Font Awesome, Simple-Notify, SweetAlert2, jQuery, DataTables, Chart.js y las fuentes Manrope/Instrument Sans. Sus distribuciones fijadas, fuentes e iconos necesarios están bajo `public/vendor/`; las vistas siguen sirviendo assets directamente desde `public/`, sin requerir Vite en runtime.
+- DataTables se unificó en 2.3.8 y sus diez configuraciones JS usan la traducción española local. La CSP ya no permite hosts CDN en `script-src`, `style-src`, `font-src`, `img-src` ni `connect-src`; mantiene `'self'`, nonce por petición y `'unsafe-inline'` solo en `style-src`.
+- `NonFunctionalHardeningTest` valida páginas clave/listados, nonce y CSP, existencia de assets referenciados por Blade y rutas relativas de CSS a fuentes/iconos.
+- Verificado: **98 tests / 1.619 aserciones** en SQLite `:memory:`, `view:cache`, `php -l` en PHP modificados, `node --check` en los 10 JS propios modificados y `git diff --check`. No se modificó `.env`, no se ejecutó `db:seed` y no se tocó `sis_institucional`.
+
 ## Cierre comercial v1.0
 
 ### Sincronizar el esquema local XAMPP

@@ -97,12 +97,12 @@
 @endsection
 
 @push('styles')
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.3.8/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
 @endpush
 
 @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
-    <script src="https://cdn.datatables.net/2.3.8/js/dataTables.min.js" defer></script>
-    <script src="https://cdn.datatables.net/2.3.8/js/dataTables.bootstrap5.min.js" defer></script>
+    <script src="{{ asset('vendor/jquery/3.7.1/jquery.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net/2.3.8/js/dataTables.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net-bs5/2.3.8/js/dataTables.bootstrap5.min.js') }}" defer></script>
     <script src="{{ asset('js/institutional/anios-escolares.js') }}" defer></script>
 @endpush
