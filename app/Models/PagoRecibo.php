@@ -29,7 +29,13 @@ class PagoRecibo extends Model
     public function apoderadoPagador(): BelongsTo { return $this->belongsTo(Apoderado::class, 'apoderado_pagador_id'); }
     public function usuarioRegistro(): BelongsTo { return $this->belongsTo(User::class, 'usuario_registro_id'); }
     public function detalles(): HasMany { return $this->hasMany(PagoDetalle::class, 'pago_id'); }
-    public function comprobante(): HasOne { return $this->hasOne(ComprobanteElectronico::class, 'pago_id'); }
+    public function comprobante(): HasOne
+    {
+        return $this->hasOne(ComprobanteElectronico::class, 'pago_id')
+            ->whereIn('tipo_comprobante', ['boleta', 'factura'])
+            ->oldest('id');
+    }
+    public function comprobantes(): HasMany { return $this->hasMany(ComprobanteElectronico::class, 'pago_id'); }
 
     public function scopeForInstitution(Builder $query, int $institutionId): Builder
     {

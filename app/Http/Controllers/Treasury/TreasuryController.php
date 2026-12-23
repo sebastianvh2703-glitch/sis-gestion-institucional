@@ -11,6 +11,7 @@ use App\Http\Requests\Treasury\GenerateFeesRequest;
 use App\Http\Requests\Treasury\OpenCashRequest;
 use App\Http\Requests\Treasury\SaveConceptoCobroRequest;
 use App\Http\Requests\Treasury\SearchDebtorsRequest;
+use App\Http\Requests\Treasury\ResendSunatRequest;
 use App\Http\Requests\Treasury\StoreExpenseRequest;
 use App\Http\Requests\Treasury\TreasuryActionRequest;
 use App\Http\Requests\Treasury\TreasuryMovementsRequest;
@@ -108,8 +109,40 @@ class TreasuryController extends Controller
 
     public function voidPayment(TreasuryActionRequest $request, int $pago, TreasuryService $service): JsonResponse
     {
-        $payment = $service->voidPayment($this->institution($request), $this->sede($request), $this->year($request), $request->user(), $pago);
-        return JsonApiResponse::success('Recibo anulado', 'Se revirtió el saldo de las cuotas asociadas.', PaymentReceiptResource::make($payment)->resolve($request));
+        $payment = $service->voidPayment(
+            $this->institution($request),
+            $this->sede($request),
+            $this->year($request),
+            $request->user(),
+            $pago,
+            (string) ($request->validated('motivo_anulacion') ?? 'Anulación de la operación'),
+        );
+        return JsonApiResponse::success(
+            'Recibo anulado',
+            'Se revirtió el saldo de las cuotas y se emitió la Nota de Crédito cuando correspondía.',
+            PaymentReceiptResource::make($payment)->resolve($request),
+        );
+    }
+
+    public function resendSunat(ResendSunatRequest $request, int $comprobante, TreasuryService $service): JsonResponse
+    {
+        $document = $service->resendComprobante(
+            $this->institution($request),
+            $this->sede($request),
+            $this->year($request),
+            $request->user(),
+            $comprobante,
+        );
+
+        return JsonApiResponse::success(
+            'Reenvío SUNAT procesado',
+            $document->sunat_mensaje_respuesta ?? 'El comprobante fue reenviado al gateway de facturación.',
+            [
+                'id' => (int) $document->id,
+                'estado_sunat' => $document->estado_sunat,
+                'hash_cpe' => $document->hash_cpe,
+            ],
+        );
     }
 
     public function movements(TreasuryMovementsRequest $request, TreasuryService $service): View

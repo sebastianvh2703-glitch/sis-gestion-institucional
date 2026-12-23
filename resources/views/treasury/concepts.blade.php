@@ -26,18 +26,19 @@
         <div class="records-toolbar"><div><span class="section-kicker">CATÁLOGO INSTITUCIONAL</span><h2>Conceptos de cobro</h2></div><span class="records-count">{{ $concepts->count() }} conceptos</span></div>
         <div class="table-responsive records-table-wrap">
             <table class="table records-table align-middle" id="treasuryConceptsTable">
-                <thead><tr><th>Código</th><th>Concepto</th><th>Tipo</th><th class="text-end">Monto base</th><th class="text-end">Mora diaria</th><th class="text-end">Cuotas</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+                <thead><tr><th>Código</th><th>Concepto</th><th>Tipo</th><th>IGV</th><th class="text-end">Monto base</th><th class="text-end">Mora diaria</th><th class="text-end">Cuotas</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                     @foreach($concepts as $concept)
                         <tr>
                             <td><span class="cell-code">{{ $concept->codigo_interno }}</span></td>
                             <td><span class="cell-primary">{{ $concept->nombre }}</span><small class="cell-muted">{{ $concept->afecto_mora ? 'Afecto a mora' : 'Sin mora' }}</small></td>
                             <td><span class="soft-type-badge">{{ \App\Support\SchoolLabels::value($concept->tipo) }}</span></td>
+                            <td><span class="soft-type-badge">{{ $concept->tipo_afectacion_igv === '10' ? 'Gravado · 18%' : 'Exonerado' }}</span></td>
                             <td class="text-end text-nowrap tabular-nums"><strong>S/ {{ number_format((float) $concept->monto_base, 2) }}</strong></td>
                             <td class="text-end text-nowrap tabular-nums">S/ {{ number_format((float) $concept->mora_diaria, 2) }}</td>
                             <td class="text-end tabular-nums">{{ number_format($concept->cuentas_count) }}</td>
                             <td><span class="badge rounded-pill {{ $concept->activo ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $concept->activo ? 'Activo' : 'Inactivo' }}</span></td>
-                            <td class="text-end"><div class="row-actions"><button class="table-action" type="button" title="Editar concepto" data-edit-concept data-concept="{{ json_encode($concept->only(['id','codigo_interno','nombre','tipo','monto_base','afecto_mora','mora_diaria','codigo_producto_sunat','activo']), JSON_HEX_APOS | JSON_HEX_QUOT) }}"><i class="fa-solid fa-pen"></i></button>@if($concept->activo)<button class="table-action danger-action" type="button" title="Desactivar concepto" data-deactivate-concept data-endpoint="{{ $conceptsUrl }}/{{ $concept->id }}"><i class="fa-solid fa-ban"></i></button>@endif</div></td>
+                            <td class="text-end"><div class="row-actions"><button class="table-action" type="button" title="Editar concepto" data-edit-concept data-concept="{{ json_encode($concept->only(['id','codigo_interno','nombre','tipo','tipo_afectacion_igv','monto_base','afecto_mora','mora_diaria','codigo_producto_sunat','activo']), JSON_HEX_APOS | JSON_HEX_QUOT) }}"><i class="fa-solid fa-pen"></i></button>@if($concept->activo)<button class="table-action danger-action" type="button" title="Desactivar concepto" data-deactivate-concept data-endpoint="{{ $conceptsUrl }}/{{ $concept->id }}"><i class="fa-solid fa-ban"></i></button>@endif</div></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -54,6 +55,7 @@
                     <label class="form-field"><span>Código interno *</span><input class="form-control" name="codigo_interno" maxlength="40" required><span class="invalid-feedback"></span></label>
                     <label class="form-field"><span>Tipo *</span><select class="form-select" name="tipo" required><option value="">Selecciona tipo</option><option value="matricula">Matrícula</option><option value="pension">Pensión</option><option value="materiales">Materiales</option><option value="tramite">Trámite</option><option value="otro">Otro</option></select><span class="invalid-feedback"></span></label>
                     <label class="form-field form-field-wide"><span>Nombre del concepto *</span><input class="form-control" name="nombre" maxlength="180" required><span class="invalid-feedback"></span></label>
+                    <label class="form-field"><span>Afectación IGV *</span><select class="form-select" name="tipo_afectacion_igv" required><option value="20">Exonerado · Catálogo 07 (20)</option><option value="10">Gravado · 18% · Catálogo 07 (10)</option></select><span class="invalid-feedback"></span></label>
                     <label class="form-field"><span>Monto base *</span><div class="input-group"><span class="input-group-text">S/</span><input class="form-control" name="monto_base" type="number" min="0.01" step="0.01" required></div><span class="invalid-feedback"></span></label>
                     <label class="form-field"><span>Mora diaria *</span><div class="input-group"><span class="input-group-text">S/</span><input class="form-control" name="mora_diaria" type="number" min="0" step="0.01" value="0.00" required></div><span class="invalid-feedback"></span></label>
                     <label class="form-field"><span>Código de producto SUNAT</span><input class="form-control" name="codigo_producto_sunat" maxlength="30"><span class="invalid-feedback"></span></label>
