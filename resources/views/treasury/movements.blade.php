@@ -15,7 +15,7 @@
         <form class="treasury-filters" method="GET" action="{{ route('treasury.movements.index') }}" data-treasury-filters>
             <label class="form-field"><span>Desde</span><input class="form-control" type="date" name="desde" value="{{ request('desde') }}"></label>
             <label class="form-field"><span>Hasta</span><input class="form-control" type="date" name="hasta" value="{{ request('hasta') }}"></label>
-            <label class="form-field"><span>Estado SUNAT</span><select class="form-select" name="estado_sunat"><option value="">Todos</option>@foreach(['pendiente_envio' => 'Pendiente de envío', 'aceptado' => 'Aceptado', 'rechazado' => 'Rechazado', 'anulado_comunicacion_baja' => 'Anulado'] as $value => $label)<option value="{{ $value }}" @selected(request('estado_sunat') === $value)>{{ $label }}</option>@endforeach</select></label>
+            <label class="form-field"><span>Estado SUNAT</span><select class="form-select" name="estado_sunat"><option value="">Todos</option>@foreach(['pendiente_envio' => 'Pendiente de envío', 'aceptado' => 'Aceptado', 'rechazado' => 'Rechazado', 'anulado' => 'Anulado'] as $value => $label)<option value="{{ $value }}" @selected(request('estado_sunat') === $value)>{{ $label }}</option>@endforeach</select></label>
             <button class="btn btn-outline-primary" type="submit"><i class="fa-solid fa-filter me-2"></i>Aplicar</button>
             @if(request()->hasAny(['desde','hasta','estado_sunat']))<a class="btn btn-light" href="{{ route('treasury.movements.index') }}">Limpiar</a>@endif
         </form>

@@ -177,6 +177,8 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
         Route::get('/movimientos/datos/egresos', [TreasuryController::class, 'expenseData'])->name('movements.expenses.data');
         Route::post('/movimientos/egresos', [TreasuryController::class, 'storeExpense'])->name('movements.expenses');
         Route::get('/movimientos/comprobantes/{comprobante}/ticket', [TreasuryController::class, 'ticket'])->whereNumber('comprobante')->name('movements.ticket');
+        Route::post('/movimientos/comprobantes/{comprobante}/reenviar-sunat', [TreasuryController::class, 'resendSunat'])
+            ->whereNumber('comprobante')->name('movements.receipts.resend-sunat');
     });
 
     Route::prefix('social')->name('social.')->group(function (): void {

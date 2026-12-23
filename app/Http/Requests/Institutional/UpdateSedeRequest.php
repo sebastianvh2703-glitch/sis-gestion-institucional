@@ -25,6 +25,10 @@ class UpdateSedeRequest extends InstitutionalRequest
             'direccion' => ['nullable', 'string', 'max:255'],
             'ubigeo' => ['nullable', 'regex:/^\d{6}$/'],
             'telefono' => ['nullable', 'string', 'max:30'],
+            'serie_boleta' => ['sometimes', 'regex:/^[BF][A-Z0-9]{3}$/'],
+            'serie_factura' => ['sometimes', 'regex:/^[BF][A-Z0-9]{3}$/'],
+            'serie_nota_credito_boleta' => ['sometimes', 'regex:/^BC[A-Z0-9]{2}$/'],
+            'serie_nota_credito_factura' => ['sometimes', 'regex:/^FC[A-Z0-9]{2}$/'],
             'es_principal' => ['required', 'boolean'],
             'activo' => ['required', 'boolean'],
         ];

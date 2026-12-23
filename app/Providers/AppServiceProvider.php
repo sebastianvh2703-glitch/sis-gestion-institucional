@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Billing\ElectronicBillingGateway;
 use App\Models\Institucion;
 use App\Models\NivelEducativo;
 use App\Models\Grado;
@@ -47,6 +48,7 @@ use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 use App\Services\Institutional\RolePermissionAccess;
+use App\Services\Billing\SimulatedSunatGateway;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -56,6 +58,13 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(RolePermissionAccess::class);
+        $this->app->bind(ElectronicBillingGateway::class, function (): ElectronicBillingGateway {
+            if (config('billing.driver') !== 'simulated') {
+                throw new \InvalidArgumentException('El driver de facturación configurado no está disponible.');
+            }
+
+            return new SimulatedSunatGateway();
+        });
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Treasury;
 
+use App\Contracts\Billing\ElectronicBillingGateway;
 use App\Exceptions\InstitutionalRuleViolation;
 use App\Models\AnioEscolar;
 use App\Models\Apoderado;
@@ -31,6 +32,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Throwable;
 
 class TreasuryService
 {
@@ -38,6 +40,7 @@ class TreasuryService
         private readonly AuditLogger $auditLogger,
         private readonly NotificationCenterService $notifications,
         private readonly PlanFeatureAccess $planFeatures,
+        private readonly ElectronicBillingGateway $billingGateway,
     ) {}
 
     /** @return array<string, mixed> */
@@ -72,7 +75,8 @@ class TreasuryService
                 throw new InstitutionalRuleViolation('El código no se puede cambiar porque el concepto ya tiene cuotas emitidas.', 'Concepto con historial', 422);
             }
             $concept->fill(Arr::only($data, [
-                'codigo_interno', 'nombre', 'tipo', 'monto_base', 'afecto_mora', 'mora_diaria', 'codigo_producto_sunat', 'activo',
+                'codigo_interno', 'nombre', 'tipo', 'monto_base', 'afecto_mora', 'mora_diaria',
+                'codigo_producto_sunat', 'tipo_afectacion_igv', 'activo',
             ]));
             $concept->institucion_id = $institution->id;
             $concept->save();
@@ -344,6 +348,9 @@ class TreasuryService
 
             $applications = [];
             $paymentCents = 0;
+            $taxableBaseCents = 0;
+            $exemptCents = 0;
+            $igvCents = 0;
             foreach ($data['detalles'] as $detail) {
                 /** @var CuentaPorCobrar $account */
                 $account = $accounts->get((int) $detail['cuenta_por_cobrar_id']);
@@ -361,6 +368,20 @@ class TreasuryService
                 }
                 $applications[] = ['account' => $account, 'cents' => $applyCents];
                 $paymentCents += $applyCents;
+                if (($account->concepto?->tipo_afectacion_igv ?? '20') === '10') {
+                    $lineBaseCents = $this->taxableBaseCents($applyCents);
+                    $taxableBaseCents += $lineBaseCents;
+                    $igvCents += $applyCents - $lineBaseCents;
+                } else {
+                    $exemptCents += $applyCents;
+                }
+            }
+            if ($exemptCents + $taxableBaseCents + $igvCents !== $paymentCents) {
+                throw new InstitutionalRuleViolation(
+                    'El desglose tributario no coincide con el total cobrado.',
+                    'Desglose tributario inválido',
+                    422,
+                );
             }
 
             $payment = PagoRecibo::query()->create([
@@ -391,12 +412,14 @@ class TreasuryService
                 $account->save();
             }
 
-            $series = $data['tipo_comprobante'] === 'factura' ? 'F001' : 'B001';
-            $lastNumber = ComprobanteElectronico::query()->where('serie', $series)
+            $series = $data['tipo_comprobante'] === 'factura' ? $sede->serie_factura : $sede->serie_boleta;
+            $lastNumber = ComprobanteElectronico::query()
+                ->where('tipo_comprobante', $data['tipo_comprobante'])
+                ->where('serie', $series)
                 ->whereHas('pago', fn ($query) => $query->where('sede_id', $sede->id))
                 ->lockForUpdate()->max('correlativo');
             $correlative = (int) ($lastNumber ?? 0) + 1;
-            ComprobanteElectronico::query()->create([
+            $voucher = ComprobanteElectronico::query()->create([
                 'pago_id' => $payment->id,
                 'tipo_comprobante' => $data['tipo_comprobante'],
                 'serie' => $series,
@@ -405,11 +428,14 @@ class TreasuryService
                 'cliente_num_doc' => $data['cliente_num_doc'],
                 'cliente_nombre_razon' => $data['cliente_nombre_razon'],
                 'cliente_direccion' => $data['cliente_direccion'] ?? null,
-                'subtotal' => $this->centsToMoney($paymentCents),
-                'igv' => '0.00',
+                'subtotal' => $this->centsToMoney($taxableBaseCents + $exemptCents),
+                'op_gravada' => $this->centsToMoney($taxableBaseCents),
+                'op_exonerada' => $this->centsToMoney($exemptCents),
+                'igv' => $this->centsToMoney($igvCents),
                 'total' => $this->centsToMoney($paymentCents),
                 'estado_sunat' => 'pendiente_envio',
             ]);
+            $this->transmitComprobante($voucher);
 
             $payment->load(['sede', 'apoderadoPagador', 'usuarioRegistro', 'detalles.cuenta.concepto', 'comprobante']);
             $guardians = $enrollment->load('estudiante.apoderados.user')->estudiante?->apoderados
@@ -428,26 +454,32 @@ class TreasuryService
         });
     }
 
-    public function voidPayment(Institucion $institution, Sede $sede, AnioEscolar $year, User $actor, int $paymentId): PagoRecibo
+    public function voidPayment(
+        Institucion $institution,
+        Sede $sede,
+        AnioEscolar $year,
+        User $actor,
+        int $paymentId,
+        string $cancellationReason = 'Anulación de la operación',
+    ): PagoRecibo
     {
-        return DB::transaction(function () use ($institution, $sede, $year, $actor, $paymentId): PagoRecibo {
+        return DB::transaction(function () use ($institution, $sede, $year, $actor, $paymentId, $cancellationReason): PagoRecibo {
             $lockedInstitution = $institution;
             $this->planFeatures->assertEnabled($lockedInstitution, 'tesoreria');
             Gate::authorize('treasury.manage', $lockedInstitution);
             $this->assertContext($lockedInstitution, $sede, $year);
             $payment = PagoRecibo::query()->forInstitution((int) $lockedInstitution->id)->forSede((int) $sede->id)
-                ->with('comprobante')->lockForUpdate()->findOrFail($paymentId);
+                ->with('comprobantes')->lockForUpdate()->findOrFail($paymentId);
             if ($payment->estado !== 'procesado') {
                 throw new InstitutionalRuleViolation('El recibo ya fue anulado.', 'Recibo ya anulado', 422);
             }
-            if ($payment->comprobante?->estado_sunat === 'aceptado') {
-                throw new InstitutionalRuleViolation('El comprobante ya fue aceptado por SUNAT. Registra una nota de crédito para mantener la trazabilidad fiscal.', 'Requiere nota de crédito', 422);
-            }
+            $originalVoucher = $payment->comprobantes
+                ->first(fn (ComprobanteElectronico $voucher): bool => in_array($voucher->tipo_comprobante, ['boleta', 'factura'], true));
 
             $details = PagoDetalle::query()->where('pago_id', $payment->id)->with('cuenta')->orderBy('cuenta_por_cobrar_id')->lockForUpdate()->get();
             $before = [
                 'estado' => $payment->estado,
-                'comprobante_estado' => $payment->comprobante?->estado_sunat,
+                'comprobante_estado' => $originalVoucher?->estado_sunat,
                 'saldos_cuentas' => $details->map(fn (PagoDetalle $detail): array => [
                     'cuenta_id' => (int) $detail->cuenta_por_cobrar_id,
                     'saldo_pendiente' => $detail->cuenta?->saldo_pendiente,
@@ -472,8 +504,54 @@ class TreasuryService
                 ];
             }
             $payment->update(['estado' => 'anulado']);
-            if ($payment->comprobante !== null) {
-                $payment->comprobante->update(['estado_sunat' => 'anulado_comunicacion_baja']);
+            $creditNote = null;
+            if ($originalVoucher !== null) {
+                $originalVoucher->update(['estado_sunat' => 'anulado']);
+                Sede::query()->where('institucion_id', $lockedInstitution->id)
+                    ->lockForUpdate()->findOrFail($sede->id);
+                $noteSeries = $originalVoucher->tipo_comprobante === 'factura'
+                    ? $sede->serie_nota_credito_factura
+                    : $sede->serie_nota_credito_boleta;
+                $lastNumber = ComprobanteElectronico::query()
+                    ->where('tipo_comprobante', 'nota_credito')
+                    ->where('serie', $noteSeries)
+                    ->whereHas('pago', fn (Builder $query) => $query->where('sede_id', $sede->id))
+                    ->lockForUpdate()->max('correlativo');
+                $creditNote = ComprobanteElectronico::query()->create([
+                    'pago_id' => $payment->id,
+                    'tipo_comprobante' => 'nota_credito',
+                    'serie' => $noteSeries,
+                    'correlativo' => (int) ($lastNumber ?? 0) + 1,
+                    'cliente_tipo_doc' => $originalVoucher->cliente_tipo_doc,
+                    'cliente_num_doc' => $originalVoucher->cliente_num_doc,
+                    'cliente_nombre_razon' => $originalVoucher->cliente_nombre_razon,
+                    'cliente_direccion' => $originalVoucher->cliente_direccion,
+                    'subtotal' => $originalVoucher->subtotal,
+                    'op_gravada' => $originalVoucher->op_gravada,
+                    'op_exonerada' => $originalVoucher->op_exonerada,
+                    'igv' => $originalVoucher->igv,
+                    'total' => $originalVoucher->total,
+                    'estado_sunat' => 'pendiente_envio',
+                    'comprobante_referencia_id' => $originalVoucher->id,
+                    'motivo_nota_credito_codigo' => '01',
+                    'motivo_nota_credito_descripcion' => trim($cancellationReason) ?: 'Anulación de la operación',
+                ]);
+                $this->transmitComprobante($creditNote);
+                $creditNote->refresh();
+                $this->auditLogger->log(
+                    (int) $lockedInstitution->id,
+                    (int) $actor->id,
+                    'NOTA_CREDITO_EMITIDA',
+                    'comprobantes_electronicos',
+                    (int) $creditNote->id,
+                    ['comprobante_referencia_id' => (int) $originalVoucher->id],
+                    [
+                        'serie' => $creditNote->serie,
+                        'correlativo' => (int) $creditNote->correlativo,
+                        'estado_sunat' => $creditNote->estado_sunat,
+                        'comprobante_referencia_id' => (int) $originalVoucher->id,
+                    ],
+                );
             }
             $cashboxWasClosed = false;
             if ($payment->metodo_pago === 'efectivo' && $payment->caja_id !== null) {
@@ -488,13 +566,14 @@ class TreasuryService
                 $before,
                 [
                     'estado' => $payment->estado,
-                    'comprobante_estado' => $payment->comprobante?->fresh()?->estado_sunat,
+                    'comprobante_estado' => $originalVoucher?->fresh()?->estado_sunat,
+                    'nota_credito_id' => $creditNote?->id,
                     'saldos_cuentas' => $restoredAccounts,
                     'caja_original_cerrada' => $cashboxWasClosed,
                 ],
             );
 
-            $payment->load(['comprobante', 'detalles.cuenta.matricula.estudiante.apoderados.user']);
+            $payment->load(['comprobante', 'comprobantes', 'detalles.cuenta.matricula.estudiante.apoderados.user']);
             $guardians = $payment->detalles->flatMap(fn (PagoDetalle $detail) => $detail->cuenta?->matricula?->estudiante?->apoderados ?? [])
                 ->filter(fn (Apoderado $guardian): bool => (bool) $guardian->pivot?->es_responsable_economico)
                 ->map(fn (Apoderado $guardian): ?User => $guardian->user)
@@ -553,7 +632,8 @@ class TreasuryService
             ->orderBy('comprobantes_electronicos.id')
             ->offset($parameters->start)->limit($parameters->length)->get();
 
-        $data = $rows->map(static function (ComprobanteElectronico $document): array {
+        $canManage = Gate::allows('treasury.manage', $institution);
+        $data = $rows->map(static function (ComprobanteElectronico $document) use ($canManage): array {
             $payment = $document->pago;
             $detail = $payment?->detalles->first();
             $student = $detail?->cuenta?->matricula?->estudiante;
@@ -572,9 +652,11 @@ class TreasuryService
                 'total' => $document->total,
                 'igv' => $document->igv,
                 'estado_sunat' => $document->estado_sunat,
+                'can_resend' => $canManage && in_array($document->estado_sunat, ['pendiente_envio', 'rechazado'], true),
                 'pago_estado' => $payment?->estado,
                 'created_at' => $document->created_at?->toIso8601String(),
                 'ticket_url' => url('/tesoreria/movimientos/comprobantes/'.$document->id.'/ticket'),
+                'resend_url' => url('/tesoreria/movimientos/comprobantes/'.$document->id.'/reenviar-sunat'),
                 'void_url' => url('/tesoreria/caja/pagos/'.($payment?->id ?? 0).'/anular'),
             ];
         })->all();
@@ -722,10 +804,62 @@ class TreasuryService
         Gate::authorize('treasury.view', $institution);
         $this->assertContext($institution, $sede, $year);
         $document = ComprobanteElectronico::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
-            ->with(['pago.sede', 'pago.usuarioRegistro', 'pago.apoderadoPagador', 'pago.detalles.cuenta.concepto', 'pago.detalles.cuenta.matricula.estudiante'])
+            ->with([
+                'referencia',
+                'pago.sede',
+                'pago.usuarioRegistro',
+                'pago.apoderadoPagador',
+                'pago.detalles.cuenta.concepto',
+                'pago.detalles.cuenta.matricula.estudiante',
+            ])
             ->findOrFail($documentId);
 
         return ['institution' => $institution, 'document' => $document];
+    }
+
+    public function resendComprobante(
+        Institucion $institution,
+        Sede $sede,
+        AnioEscolar $year,
+        User $actor,
+        int $documentId,
+    ): ComprobanteElectronico {
+        return DB::transaction(function () use ($institution, $sede, $year, $actor, $documentId): ComprobanteElectronico {
+            $this->planFeatures->assertEnabled($institution, 'tesoreria');
+            Gate::authorize('treasury.manage', $institution);
+            $this->assertContext($institution, $sede, $year);
+            $document = ComprobanteElectronico::query()->forInstitution((int) $institution->id)
+                ->forSede((int) $sede->id)
+                ->with(['referencia', 'pago.sede.institucion', 'pago.detalles.cuenta.concepto'])
+                ->lockForUpdate()->findOrFail($documentId);
+            if (! in_array($document->estado_sunat, ['pendiente_envio', 'rechazado'], true)) {
+                throw new InstitutionalRuleViolation(
+                    'Solo se pueden reenviar comprobantes pendientes o rechazados.',
+                    'Reenvío no permitido',
+                    422,
+                );
+            }
+            $before = [
+                'estado_sunat' => $document->estado_sunat,
+                'sunat_codigo_respuesta' => $document->sunat_codigo_respuesta,
+            ];
+            $this->transmitComprobante($document);
+            $document->refresh();
+            $this->auditLogger->log(
+                (int) $institution->id,
+                (int) $actor->id,
+                'REENVIO_COMPROBANTE_SUNAT',
+                'comprobantes_electronicos',
+                (int) $document->id,
+                $before,
+                [
+                    'estado_sunat' => $document->estado_sunat,
+                    'sunat_codigo_respuesta' => $document->sunat_codigo_respuesta,
+                ],
+            );
+
+            return $document;
+        });
     }
 
     /** @return array<string, mixed> */
@@ -799,6 +933,53 @@ class TreasuryService
         }
         $sedeQuery->findOrFail($sede->id);
         $yearQuery->findOrFail($year->id);
+    }
+
+    private function transmitComprobante(ComprobanteElectronico $document): void
+    {
+        try {
+            $result = $document->tipo_comprobante === 'nota_credito'
+                ? $this->billingGateway->emitCreditNote($document)
+                : $this->billingGateway->emitVoucher($document);
+            if (! in_array($result->estadoSunat, ['aceptado', 'rechazado'], true)) {
+                throw new \UnexpectedValueException('El gateway devolvió un estado SUNAT no admitido.');
+            }
+        } catch (Throwable $exception) {
+            $document->update([
+                'estado_sunat' => 'pendiente_envio',
+                'sunat_codigo_respuesta' => null,
+                'sunat_mensaje_respuesta' => 'Error de transmisión: '.Str::limit($exception->getMessage(), 900, ''),
+                'mensaje_respuesta_sunat' => 'Error de transmisión: '.Str::limit($exception->getMessage(), 900, ''),
+                'sunat_enviado_at' => null,
+            ]);
+
+            return;
+        }
+
+        $document->update([
+            'estado_sunat' => $result->estadoSunat,
+            'hash_cpe' => $result->hashCpe,
+            'sunat_codigo_respuesta' => $result->codigoRespuesta,
+            'sunat_mensaje_respuesta' => $result->mensajeRespuesta,
+            'mensaje_respuesta_sunat' => $result->mensajeRespuesta,
+            'sunat_enviado_at' => now(),
+            'payload_sunat_json' => $result->payload,
+        ]);
+    }
+
+    private function taxableBaseCents(int $grossCents): int
+    {
+        $rateBasisPoints = $this->moneyToCents((string) config('billing.igv_rate', 18));
+        if ($rateBasisPoints < 0) {
+            throw new InstitutionalRuleViolation('La tasa de IGV configurada no puede ser negativa.', 'Tasa IGV inválida', 500);
+        }
+        if ($rateBasisPoints === 0) {
+            return $grossCents;
+        }
+
+        $denominator = 10000 + $rateBasisPoints;
+
+        return intdiv(($grossCents * 10000) + intdiv($denominator, 2), $denominator);
     }
 
     private function moneyToCents(mixed $amount): int

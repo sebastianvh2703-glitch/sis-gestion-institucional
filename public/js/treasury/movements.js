@@ -13,6 +13,7 @@
         const receiptStates = {
             aceptado: ['Aceptado', 'bg-success-subtle text-success'],
             rechazado: ['Rechazado', 'bg-danger-subtle text-danger'],
+            anulado: ['Anulado', 'bg-secondary-subtle text-secondary'],
             anulado_comunicacion_baja: ['Anulado', 'bg-secondary-subtle text-secondary'],
             pendiente_envio: ['Pendiente de envío', 'bg-warning-subtle text-warning-emphasis'],
         };
@@ -29,7 +30,8 @@
                 { data: null, render: (_value, type, row) => {
                     if (type !== 'display') return `${row.serie}-${row.correlativo}`;
                     const number = `${escapeHtml(row.serie)}-${String(row.correlativo).padStart(8, '0')}`;
-                    return `<span class="cell-code">${number}</span><small class="cell-muted">${escapeHtml(row.tipo_comprobante)} · ${escapeHtml(row.created_at ? new Date(row.created_at).toLocaleString('es-PE') : '')}</small>`;
+                    const types = { boleta: 'Boleta', factura: 'Factura', nota_credito: 'Nota de crédito' };
+                    return `<span class="cell-code">${number}</span><small class="cell-muted">${escapeHtml(types[row.tipo_comprobante] ?? row.tipo_comprobante)} · ${escapeHtml(row.created_at ? new Date(row.created_at).toLocaleString('es-PE') : '')}</small>`;
                 } },
                 { data: null, render: (_value, type, row) => type === 'display'
                     ? `<span class="cell-primary">${escapeHtml(row.cliente)}</span><small class="cell-muted">${escapeHtml(row.cliente_tipo_doc)} ${escapeHtml(row.cliente_num_doc)}</small>`
@@ -46,10 +48,14 @@
                 { data: null, orderable: false, searchable: false, render: (_value, type, row) => {
                     if (type !== 'display') return '';
                     const ticket = `<a class="table-action" target="_blank" rel="noopener" title="Vista imprimible" href="${escapeHtml(row.ticket_url)}"><i class="fa-solid fa-print"></i></a>`;
-                    const voidButton = row.pago_estado === 'procesado' && row.estado_sunat !== 'aceptado'
+                    const resendButton = row.can_resend
+                        ? `<button class="table-action" type="button" title="Reenviar a SUNAT" aria-label="Reenviar a SUNAT" data-resend-sunat data-endpoint="${escapeHtml(row.resend_url)}"><i class="fa-solid fa-rotate"></i></button>`
+                        : '';
+                    const voidButton = row.pago_estado === 'procesado'
+                        && ['boleta', 'factura'].includes(row.tipo_comprobante)
                         ? `<button class="table-action danger-action" type="button" title="Anular recibo y comprobante" data-void-payment data-endpoint="${escapeHtml(row.void_url)}" data-label="${escapeHtml(row.serie)}-${String(row.correlativo).padStart(8, '0')}"><i class="fa-solid fa-ban"></i></button>`
                         : '';
-                    return `<div class="row-actions">${ticket}${voidButton}</div>`;
+                    return `<div class="row-actions">${ticket}${resendButton}${voidButton}</div>`;
                 } },
             ] : [
                 { data: 'fecha_egreso', render: (value, type) => {
@@ -147,18 +153,47 @@
         });
 
         document.addEventListener('click', async (event) => {
+            const resendButton = event.target.closest('[data-resend-sunat]');
+            if (resendButton) {
+                const idle = resendButton.innerHTML;
+                setBusy(resendButton, true, idle);
+                try {
+                    const result = await window.AppCore.request(resendButton.dataset.endpoint, { method: 'POST', body: {} });
+                    window.AppCore.notify('success', result.title, result.message);
+                    tables.forEach((table) => table.ajax.reload(null, false));
+                } catch (error) {
+                    if (error.status === 403 && window.Swal) {
+                        await window.Swal.fire({ icon: 'warning', title: error.payload?.title ?? 'Sin permiso para reenviar', text: error.message });
+                    } else {
+                        window.AppCore.notify('error', 'No se pudo reenviar a SUNAT', error.message);
+                    }
+                } finally { setBusy(resendButton, false, idle); }
+                return;
+            }
+
             const button = event.target.closest('[data-void-payment]');
             if (!button) return;
-            const confirmed = await window.AppCore.confirm({
+            const confirmation = await window.Swal.fire({
+                icon: 'warning',
                 title: '¿Anular recibo y comprobante?',
-                text: `Se devolverá el saldo de las cuotas vinculadas al recibo ${button.dataset.label}.`,
-                confirmText: 'Anular recibo',
+                text: `Se devolverá el saldo de las cuotas vinculadas al recibo ${button.dataset.label}. Se emitirá una nota de crédito.`,
+                input: 'text',
+                inputLabel: 'Motivo de anulación',
+                inputValue: 'Anulación de la operación',
+                inputAttributes: { maxlength: 255, 'aria-label': 'Motivo de anulación' },
+                showCancelButton: true,
+                confirmButtonText: 'Anular recibo',
+                cancelButtonText: 'Cancelar',
+                inputValidator: (value) => value.trim() ? undefined : 'Indica el motivo de anulación.',
             });
-            if (!confirmed) return;
+            if (!confirmation.isConfirmed) return;
             const idle = button.innerHTML;
             setBusy(button, true, idle);
             try {
-                const result = await window.AppCore.request(button.dataset.endpoint, { method: 'POST', body: {} });
+                const result = await window.AppCore.request(button.dataset.endpoint, {
+                    method: 'POST',
+                    body: { motivo_anulacion: confirmation.value.trim() },
+                });
                 window.AppCore.notify('success', result.title, result.message);
                 tables.forEach((table) => table.ajax.reload(null, false));
             } catch (error) {

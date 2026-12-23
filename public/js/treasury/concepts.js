@@ -12,7 +12,7 @@
                 pageLength: 10,
                 autoWidth: false,
                 order: [[1, 'asc']],
-                columnDefs: [{ targets: 7, orderable: false, searchable: false }],
+                columnDefs: [{ targets: 8, orderable: false, searchable: false }],
                 language: {
                     url: document.querySelector('meta[name="datatable-language-url"]').content,
                     search: '',
@@ -68,6 +68,7 @@
             form.elements.namedItem('afecto_mora').checked = true;
             form.elements.namedItem('activo').value = '1';
             form.elements.namedItem('mora_diaria').value = '0.00';
+            form.elements.namedItem('tipo_afectacion_igv').value = '20';
             conceptTitle.textContent = 'Nuevo concepto';
             resetErrors(form);
             conceptModal.show();

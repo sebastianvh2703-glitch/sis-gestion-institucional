@@ -24,6 +24,10 @@ class Sede extends Model
         'telefono',
         'es_principal',
         'activo',
+        'serie_boleta',
+        'serie_factura',
+        'serie_nota_credito_boleta',
+        'serie_nota_credito_factura',
     ];
 
     protected function casts(): array

@@ -30,8 +30,15 @@
     <main class="print-ticket">
         <header class="ticket-header">
             <div><h1>{{ $institution->nombre_comercial ?: $institution->razon_social }}</h1><p>RUC {{ $institution->ruc }} · {{ $institution->direccion_fiscal }}</p><p>{{ $institution->telefono }} · {{ $institution->email_contacto }}</p></div>
-            <div class="ticket-number"><span class="text-uppercase small text-secondary">{{ \App\Support\SchoolLabels::value($document->tipo_comprobante) }}</span><strong>{{ $document->serie }}-{{ str_pad((string) $document->correlativo, 8, '0', STR_PAD_LEFT) }}</strong><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ \App\Support\SchoolLabels::value($document->estado_sunat) }}</span></div>
+            <div class="ticket-number"><span class="text-uppercase small text-secondary">{{ \App\Support\SchoolLabels::value($document->tipo_comprobante) }}</span><strong>{{ $document->serie }}-{{ str_pad((string) $document->correlativo, 8, '0', STR_PAD_LEFT) }}</strong><span class="badge rounded-pill {{ $document->estado_sunat === 'aceptado' ? 'bg-success-subtle text-success' : ($document->estado_sunat === 'rechazado' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning-emphasis') }}">{{ \App\Support\SchoolLabels::value($document->estado_sunat) }}</span></div>
         </header>
+        @if($document->tipo_comprobante === 'nota_credito')
+            <section class="ticket-details">
+                <span class="ticket-meta d-block">COMPROBANTE DE REFERENCIA</span>
+                <strong>{{ $document->referencia?->serie }}-{{ str_pad((string) ($document->referencia?->correlativo ?? 0), 8, '0', STR_PAD_LEFT) }}</strong>
+                <div>Motivo {{ $document->motivo_nota_credito_codigo }} · {{ $document->motivo_nota_credito_descripcion }}</div>
+            </section>
+        @endif
         <section class="ticket-details row g-3">
             <div class="col-sm-7"><span class="ticket-meta d-block">CLIENTE</span><strong>{{ $document->cliente_nombre_razon }}</strong><div>{{ $document->cliente_tipo_doc }} {{ $document->cliente_num_doc }}</div><div>{{ $document->cliente_direccion }}</div></div>
             <div class="col-sm-5 text-sm-end"><span class="ticket-meta d-block">FECHA DE EMISIÓN</span><strong>{{ $document->created_at?->format('d/m/Y H:i') }}</strong><div>Operación {{ $document->pago?->numero_operacion_interna }}</div><div>Medio: {{ \App\Support\SchoolLabels::value($document->pago?->metodo_pago) }}</div></div>
@@ -39,8 +46,14 @@
         <table class="table ticket-lines"><thead><tr><th>Descripción</th><th class="text-center">Cant.</th><th class="text-end">Importe</th></tr></thead><tbody>
             @foreach($document->pago?->detalles ?? [] as $detail)<tr><td>{{ $detail->cuenta?->descripcion_cuota }}<small class="d-block text-secondary">{{ $detail->cuenta?->concepto?->nombre }} · {{ trim(($detail->cuenta?->matricula?->estudiante?->nombres ?? '').' '.($detail->cuenta?->matricula?->estudiante?->apellido_paterno ?? '')) }}</small></td><td class="text-center">1</td><td class="text-end">S/ {{ $detail->monto_aplicado }}</td></tr>@endforeach
         </tbody></table>
-        <section class="ticket-totals"><div class="ticket-total"><span>Op. gravada / exonerada</span><strong>S/ {{ $document->subtotal }}</strong></div><div class="ticket-total"><span>IGV</span><strong>S/ {{ $document->igv }}</strong></div><div class="ticket-total"><span>Total</span><strong>S/ {{ $document->total }}</strong></div></section>
-        <footer class="ticket-foot"><strong>Representación imprimible de registro electrónico.</strong><br>Estado actual: {{ \App\Support\SchoolLabels::value($document->estado_sunat) }}. Este comprobante está pendiente de envío a SUNAT; el registro de esta vista no acredita aceptación tributaria.</footer>
+        <section class="ticket-totals">
+            <div class="ticket-total"><span>Op. Exonerada</span><strong>S/ {{ $document->op_exonerada }}</strong></div>
+            <div class="ticket-total"><span>Op. Gravada</span><strong>S/ {{ $document->op_gravada }}</strong></div>
+            <div class="ticket-total"><span>IGV ({{ config('billing.igv_rate', 18) }}%)</span><strong>S/ {{ $document->igv }}</strong></div>
+            <div class="ticket-total"><span>Total</span><strong>S/ {{ $document->total }}</strong></div>
+            @if($document->hash_cpe)<div class="ticket-total"><span>Hash CPE</span><strong class="small text-break">{{ $document->hash_cpe }}</strong></div>@endif
+        </section>
+        <footer class="ticket-foot"><strong>Representación imprimible de registro electrónico.</strong><br>Estado actual: {{ \App\Support\SchoolLabels::value($document->estado_sunat) }}. @if($document->estado_sunat === 'aceptado') Hash CPE: {{ $document->hash_cpe }}. @else Este comprobante aún no registra aceptación tributaria. @endif</footer>
     </main>
     <script src="{{ asset('js/treasury/ticket.js') }}" defer></script>
 </body>

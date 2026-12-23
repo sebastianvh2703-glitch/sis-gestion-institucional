@@ -17,8 +17,7 @@ class SedeService
     public function create(Institucion $institution, array $data): Sede
     {
         return DB::transaction(function () use ($institution, $data): Sede {
-            $lockedInstitution = Institucion::query()->lockForUpdate()->findOrFail($institution->id);
-            $this->assertSedeCapacity($lockedInstitution);
+            $this->assertSedeCapacity($institution);
 
             if ((bool) $data['es_principal'] && ! (bool) $data['activo']) {
                 throw new InstitutionalRuleViolation(
@@ -29,17 +28,18 @@ class SedeService
             }
 
             $isFirstActiveSede = (bool) $data['activo']
-                && ! $lockedInstitution->sedes()->where('es_principal', true)->exists();
+                && ! $institution->sedes()->where('es_principal', true)->exists();
             $attributes = Arr::only($data, [
                 'codigo_local', 'nombre', 'direccion', 'ubigeo', 'telefono', 'activo', 'es_principal',
+                'serie_boleta', 'serie_factura', 'serie_nota_credito_boleta', 'serie_nota_credito_factura',
             ]);
             $attributes['es_principal'] = $isFirstActiveSede || (bool) $attributes['es_principal'];
 
             if ($attributes['es_principal']) {
-                $lockedInstitution->sedes()->update(['es_principal' => false]);
+                $institution->sedes()->update(['es_principal' => false]);
             }
 
-            return $lockedInstitution->sedes()->create($attributes)->load('institucion:id,nombre_comercial');
+            return $institution->sedes()->create($attributes)->load('institucion:id,nombre_comercial');
         });
     }
 
@@ -47,7 +47,6 @@ class SedeService
     public function update(Institucion $institution, int $sedeId, array $data): Sede
     {
         return DB::transaction(function () use ($institution, $sedeId, $data): Sede {
-            Institucion::query()->lockForUpdate()->findOrFail($institution->id);
             $sede = $institution->sedes()->lockForUpdate()->findOrFail($sedeId);
             $makePrincipal = (bool) $data['es_principal'];
 
@@ -73,6 +72,7 @@ class SedeService
 
             $sede->fill(Arr::only($data, [
                 'codigo_local', 'nombre', 'direccion', 'ubigeo', 'telefono', 'activo', 'es_principal',
+                'serie_boleta', 'serie_factura', 'serie_nota_credito_boleta', 'serie_nota_credito_factura',
             ]))->save();
 
             return $sede->load('institucion:id,nombre_comercial')->loadCount('personal');
@@ -87,7 +87,6 @@ class SedeService
     public function delete(Institucion $institution, int $sedeId): void
     {
         DB::transaction(function () use ($institution, $sedeId): void {
-            Institucion::query()->lockForUpdate()->findOrFail($institution->id);
             $sede = $institution->sedes()->lockForUpdate()->findOrFail($sedeId);
 
             if ($sede->es_principal) {

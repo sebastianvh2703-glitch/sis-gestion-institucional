@@ -19,6 +19,7 @@ class SaveConceptoCobroRequest extends TreasuryManageRequest
             'afecto_mora' => ['required', 'boolean'],
             'mora_diaria' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'codigo_producto_sunat' => ['nullable', 'string', 'max:30'],
+            'tipo_afectacion_igv' => ['sometimes', Rule::in(['20', '10'])],
             'activo' => ['sometimes', 'boolean'],
         ];
     }

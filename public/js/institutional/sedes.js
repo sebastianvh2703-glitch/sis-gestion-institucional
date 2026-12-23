@@ -27,6 +27,9 @@
         const active = form.querySelector('[data-sede-active]');
         const submitButton = form.querySelector('[type="submit"]');
         let editingId = null;
+        form.querySelectorAll('input[name^="serie_"]').forEach((input) => {
+            input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
+        });
 
         const escapeHtml = (value) => {
             const element = document.createElement('span');
@@ -41,7 +44,7 @@
             const row = [
                 `<span class="table-code">${escapeHtml(sede.codigo_local || '—')}</span>`,
                 `<div class="table-primary-copy">${escapeHtml(sede.nombre)}</div><div class="table-secondary-copy">${escapeHtml(sede.institucion?.nombre_comercial || 'Institución activa')}</div>`,
-                `<div class="table-location-copy">${escapeHtml(sede.direccion || 'Dirección no registrada')}</div><div class="table-secondary-copy">${escapeHtml(sede.ubigeo || 'UBIGEO pendiente')} · ${escapeHtml(sede.telefono || 'Sin teléfono')}</div>`,
+                `<div class="table-location-copy">${escapeHtml(sede.direccion || 'Dirección no registrada')}</div><div class="table-secondary-copy">${escapeHtml(sede.ubigeo || 'UBIGEO pendiente')} · ${escapeHtml(sede.telefono || 'Sin teléfono')}</div><div class="table-secondary-copy">Boleta ${escapeHtml(sede.serie_boleta)} · Factura ${escapeHtml(sede.serie_factura)}</div>`,
                 `<div class="table-badge-stack">${main}${status}</div>`,
                 `<span class="table-count"><i class="fa-solid fa-users"></i>${Number(sede.personal_count || 0)}</span>`,
                 `<div class="table-row-actions"><button class="table-action-button" type="button" data-sede-edit="${Number(sede.id)}" aria-label="Editar ${escapeHtml(sede.nombre)}" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-sede-delete="${Number(sede.id)}" data-sede-name="${escapeHtml(sede.nombre)}" ${sede.es_principal ? 'disabled title="La sede principal no se puede archivar"' : 'title="Archivar sede"'} aria-label="Archivar ${escapeHtml(sede.nombre)}"><i class="fa-regular fa-trash-can"></i></button></div>`,
@@ -182,7 +185,10 @@
                 try {
                     const response = await window.AppCore.request(`${baseUrl}/${editingId}`);
                     const sede = response.data;
-                    for (const key of ['codigo_local', 'nombre', 'direccion', 'ubigeo', 'telefono']) {
+                    for (const key of [
+                        'codigo_local', 'nombre', 'direccion', 'ubigeo', 'telefono', 'serie_boleta',
+                        'serie_factura', 'serie_nota_credito_boleta', 'serie_nota_credito_factura',
+                    ]) {
                         form.elements.namedItem(key).value = sede[key] ?? '';
                     }
                     principal.checked = Boolean(sede.es_principal);

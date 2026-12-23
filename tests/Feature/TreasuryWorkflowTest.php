@@ -65,7 +65,7 @@ class TreasuryWorkflowTest extends DemoFeatureTestCase
         $paymentId = (int) $paymentResponse->json('data.id');
         $this->assertDatabaseHas('cuentas_por_cobrar', ['id' => $account->id, 'saldo_pendiente' => number_format($initialBalance - (float) $amount, 2, '.', '')]);
         $this->assertDatabaseHas('comprobantes_electronicos', [
-            'pago_id' => $paymentId, 'igv' => '0.00', 'estado_sunat' => 'pendiente_envio',
+            'pago_id' => $paymentId, 'igv' => '0.00', 'estado_sunat' => 'aceptado',
         ]);
 
         $this->assertDatabaseHas('notificaciones_usuario', [
@@ -99,8 +99,13 @@ class TreasuryWorkflowTest extends DemoFeatureTestCase
         $secondPaymentId = (int) $secondPayment->json('data.id');
         $receipt = PagoRecibo::query()->findOrFail($secondPaymentId);
         $receipt->comprobante()->update(['estado_sunat' => 'aceptado']);
-        $this->postJson("/tesoreria/caja/pagos/{$secondPaymentId}/anular")->assertUnprocessable();
-        $this->assertDatabaseHas('pagos_recibos', ['id' => $secondPaymentId, 'estado' => 'procesado']);
+        $this->postJson("/tesoreria/caja/pagos/{$secondPaymentId}/anular")->assertOk();
+        $this->assertDatabaseHas('pagos_recibos', ['id' => $secondPaymentId, 'estado' => 'anulado']);
+        $this->assertDatabaseHas('comprobantes_electronicos', [
+            'pago_id' => $secondPaymentId,
+            'tipo_comprobante' => 'nota_credito',
+            'motivo_nota_credito_codigo' => '01',
+        ]);
     }
 
     public function test_duplicate_charge_ids_are_rejected_by_request_and_service(): void
