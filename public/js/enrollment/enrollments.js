@@ -21,8 +21,62 @@
         const createModal = window.bootstrap.Modal.getOrCreateInstance(createModalElement);
         const movementModal = window.bootstrap.Modal.getOrCreateInstance(movementModalElement);
         const historyModal = window.bootstrap.Modal.getOrCreateInstance(historyModalElement);
+        const filters = [...document.querySelectorAll('[data-enrollment-filter]')];
+        const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+        })[character]);
+        const enrollmentStates = {
+            pre_matriculado: 'Pre-matrícula', matriculado: 'Matriculado',
+            retirado: 'Retirado', trasladado_salida: 'Traslado externo',
+        };
+        const enrollmentTypes = {
+            regular: 'Regular', traslado_ingreso: 'Traslado de ingreso', reincorporacion: 'Reincorporación',
+        };
         const table = window.jQuery?.fn?.DataTable
             ? window.jQuery(tableElement).DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: tableElement.dataset.source,
+                    data: (parameters) => {
+                        filters.forEach((filter) => {
+                            const key = filter.dataset.enrollmentFilter;
+                            parameters[{ level: 'nivel', grade: 'grado', section: 'seccion', state: 'estado' }[key]] = filter.value;
+                        });
+                    },
+                },
+                columns: [
+                    { data: null, render: (_value, type, row) => {
+                        if (type !== 'display') return row.estudiante;
+                        const debt = Number(row.cuotas_impagas_count) > 0;
+                        return `<div class="person-cell"><span class="person-avatar person-avatar-blue">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.estudiante)}</strong><small>${escapeHtml(row.tipo_documento)} ${escapeHtml(row.numero_documento)} · ${escapeHtml(row.codigo)}</small><span class="badge rounded-pill ${debt ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success'} mt-1">${debt ? 'Con deuda' : 'Al día'}</span></span></div>`;
+                    } },
+                    { data: null, render: (_value, type, row) => type === 'display'
+                        ? `<span class="cell-primary">${escapeHtml(row.nivel ?? '—')}</span><small class="cell-muted">${escapeHtml(row.grado ?? 'Sin grado')}</small>`
+                        : `${row.nivel ?? ''} ${row.grado ?? ''}` },
+                    { data: null, render: (_value, type, row) => {
+                        if (type !== 'display') return row.seccion ?? '';
+                        const percent = row.aforo ? Math.min(100, Math.round(row.ocupadas / row.aforo * 100)) : 0;
+                        return `<div class="occupancy-cell"><div><strong>${escapeHtml(row.seccion ?? 'Sin sección')}</strong><span>${escapeHtml(row.ocupadas)} / ${escapeHtml(row.aforo)}</span></div><div class="occupancy-track"><span style="width: ${percent}%"></span></div></div>`;
+                    } },
+                    { data: 'fecha_matricula', render: (value, type, row) => {
+                        if (type !== 'display') return value ?? '';
+                        const date = value ? value.split('-').reverse().join('/') : '—';
+                        return `<span class="cell-primary">${escapeHtml(date)}</span><small class="cell-muted">${escapeHtml(enrollmentTypes[row.tipo_matricula] ?? row.tipo_matricula)}</small>`;
+                    } },
+                    { data: 'estado', render: (value, type) => type === 'display'
+                        ? `<span class="status-badge status-${escapeHtml(value)}"><i class="fa-solid fa-circle"></i>${escapeHtml(enrollmentStates[value] ?? value)}</span>` : value },
+                    { data: 'movimientos_count', render: (value, type) => type === 'display'
+                        ? `<span class="movement-count"><i class="fa-solid fa-arrow-right-arrow-left"></i>${escapeHtml(value)}</span>` : value },
+                    { data: null, orderable: false, searchable: false, render: (_value, type, row) => {
+                        if (type !== 'display') return '';
+                        const history = `<button class="table-action" type="button" title="Ver historial" aria-label="Ver historial" data-enrollment-history data-endpoint="/administracion/matriculas/${row.id}"><i class="fa-solid fa-clock-rotate-left"></i></button>`;
+                        const move = ['pre_matriculado', 'matriculado'].includes(row.estado)
+                            ? `<button class="table-action" type="button" title="Registrar movimiento" aria-label="Registrar movimiento" data-enrollment-move data-endpoint="/administracion/matriculas/${row.id}/movimientos" data-name="${escapeHtml(row.estudiante)}" data-grade="${escapeHtml(row.grado_id)}" data-section="${escapeHtml(row.seccion_id)}"><i class="fa-solid fa-arrow-right-arrow-left"></i></button>`
+                            : '';
+                        return `<div class="row-actions">${history}${move}</div>`;
+                    } },
+                ],
                 pageLength: 10,
                 order: [[0, 'asc']],
                 autoWidth: false,
@@ -37,20 +91,37 @@
                     emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><strong>Aún no hay matrículas este año</strong><span>Selecciona Nueva matrícula para asignar estudiantes a una sección.</span></div>',
                     paginate: { previous: 'Anterior', next: 'Siguiente' },
                 },
-                columnDefs: [{ targets: 6, orderable: false, searchable: false }],
+                lengthMenu: [10, 25, 50, 100],
                 dom: '<"records-datatable-top"f>rt<"records-datatable-bottom"lip>',
             })
             : null;
 
-        const filters = [...document.querySelectorAll('[data-enrollment-filter]')];
-        if (table) {
-            window.jQuery.fn.dataTable.ext.search.push((settings, _data, index) => {
-                if (settings.nTable.id !== 'enrollmentsTable') return true;
-                const row = settings.aoData[index]?.nTr;
-                return filters.every((filter) => !filter.value || row?.dataset[filter.dataset.enrollmentFilter] === filter.value);
-            });
-            filters.forEach((filter) => filter.addEventListener('change', () => table.draw()));
-        }
+        filters.forEach((filter) => filter.addEventListener('change', () => table?.ajax.reload()));
+
+        const availableStudentSearch = document.querySelector('[data-available-student-search]');
+        const availableStudentSelect = createForm.elements.namedItem('estudiante_id');
+        let studentSearchTimer;
+        const loadAvailableStudents = async (search = '') => {
+            try {
+                const url = new URL(tableElement.dataset.studentsSource, window.location.origin);
+                if (search) url.searchParams.set('q', search);
+                const result = await window.AppCore.request(url.toString());
+                const selected = availableStudentSelect.value;
+                const selectedLabel = availableStudentSelect.selectedOptions[0]?.textContent;
+                availableStudentSelect.replaceChildren(new Option('Selecciona estudiante disponible', ''));
+                result.data.items.forEach((student) => availableStudentSelect.add(new Option(student.label, String(student.id))));
+                if (selected && ![...availableStudentSelect.options].some((option) => option.value === selected)) {
+                    availableStudentSelect.add(new Option(selectedLabel ?? 'Estudiante seleccionado', selected));
+                }
+                if (selected) availableStudentSelect.value = selected;
+            } catch (error) {
+                window.AppCore.notify('error', 'No se pudieron buscar estudiantes', error.message);
+            }
+        };
+        availableStudentSearch?.addEventListener('input', () => {
+            window.clearTimeout(studentSearchTimer);
+            studentSearchTimer = window.setTimeout(() => loadAvailableStudents(availableStudentSearch.value.trim()), 250);
+        });
 
         const resetErrors = (form) => {
             form.querySelectorAll('.is-invalid').forEach((field) => field.classList.remove('is-invalid'));
@@ -82,6 +153,7 @@
             createForm.reset();
             resetErrors(createForm);
             createForm.querySelector('[name="fecha_matricula"]').value = todayLocal();
+            loadAvailableStudents(availableStudentSearch?.value.trim() ?? '');
             createModal.show();
         });
 
@@ -107,7 +179,7 @@
                 });
                 window.AppCore.notify('success', response.title, response.message);
                 createModal.hide();
-                window.setTimeout(() => window.location.reload(), 430);
+                if (table) table.ajax.reload(null, false);
             } catch (error) {
                 if (error.status === 422 && error.payload?.errors) displayErrors(createForm, error.payload.errors);
                 else if (error.status === 403) {
@@ -185,10 +257,6 @@
             }
         });
 
-        const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
-        })[character]);
-
         const renderHistory = (content, enrollment) => {
             const movements = enrollment.movimientos ?? [];
             content.replaceChildren();
@@ -240,7 +308,7 @@
                 });
                 window.AppCore.notify('success', response.title, response.message);
                 movementModal.hide();
-                window.setTimeout(() => window.location.reload(), 430);
+                if (table) table.ajax.reload(null, false);
             } catch (error) {
                 if (error.status === 422 && error.payload?.errors) displayErrors(movementForm, error.payload.errors);
                 else window.AppCore.notify('error', 'No se pudo registrar el movimiento', error.message);

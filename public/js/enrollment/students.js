@@ -9,8 +9,40 @@
         if (!tableElement || !form || !modalElement || !list || !window.AppCore) return;
 
         const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+        const stateFilter = document.querySelector('[data-student-state-filter]');
+        if (stateFilter) stateFilter.value = stateFilter.dataset.selected ?? '';
+        const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+        })[character]);
+        const studentStates = {
+            activo: 'Activo', retirado: 'Retirado', trasladado: 'Trasladado', egresado: 'Egresado',
+        };
         const table = window.jQuery?.fn?.DataTable
             ? window.jQuery(tableElement).DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: tableElement.dataset.source,
+                    data: (parameters) => { parameters.estado = stateFilter?.value ?? ''; },
+                },
+                columns: [
+                    { data: null, render: (_value, type, row) => {
+                        if (type !== 'display') return row.nombres;
+                        return `<div class="person-cell"><span class="person-avatar">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.nombres)}</strong><small>${row.edad === null ? 'Edad no registrada' : `${escapeHtml(row.edad)} años`} · ${escapeHtml(row.sexo)}</small><small>${escapeHtml(row.tipo_documento)} ${escapeHtml(row.numero_documento)} · SIAGIE ${escapeHtml(row.codigo_siagie)}</small></span></div>`;
+                    } },
+                    { data: 'apoderados_count', render: (value, type) => type === 'display'
+                        ? `<span class="family-count"><i class="fa-solid fa-user-group"></i>${escapeHtml(value)} apoderado(s)</span>` : value },
+                    { data: null, render: (_value, type, row) => {
+                        if (type !== 'display') return row.grado ?? '';
+                        return row.grado
+                            ? `<span class="cell-primary">${escapeHtml(row.nivel)} · ${escapeHtml(row.grado)}</span><small class="cell-muted">Sección ${escapeHtml(row.seccion)} · ${escapeHtml(studentStates[row.matricula_estado] ?? row.matricula_estado)}</small>`
+                            : '<span class="cell-muted">Sin matrícula para el año activo</span>';
+                    } },
+                    { data: 'estado', render: (value, type) => type === 'display'
+                        ? `<span class="status-badge status-${escapeHtml(value)}"><i class="fa-solid fa-circle"></i>${escapeHtml(studentStates[value] ?? value)}</span>` : value },
+                    { data: null, orderable: false, searchable: false, render: (_value, type, row) => type === 'display'
+                        ? `<div class="row-actions"><button class="table-action" type="button" title="Editar ficha" aria-label="Editar ficha" data-student-edit data-endpoint="/administracion/estudiantes/${row.id}"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action action-danger" type="button" title="Archivar ficha" aria-label="Archivar ficha" data-student-delete data-endpoint="/administracion/estudiantes/${row.id}" data-name="${escapeHtml(row.nombres)}"><i class="fa-regular fa-trash-can"></i></button></div>` : '' },
+                ],
                 pageLength: 10,
                 order: [[0, 'asc']],
                 autoWidth: false,
@@ -25,7 +57,7 @@
                     zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos estudiantes</strong><span>Prueba con otro nombre, DNI o código SIAGIE.</span></div>',
                     paginate: { previous: 'Anterior', next: 'Siguiente' },
                 },
-                columnDefs: [{ targets: 4, orderable: false, searchable: false }],
+                lengthMenu: [10, 25, 50, 100],
                 dom: '<"records-datatable-top"f>rt<"records-datatable-bottom"lip>',
             })
             : null;
@@ -70,9 +102,33 @@
                 row.querySelector('[data-existing-wrap]').hidden = isNew;
                 row.querySelector('[data-new-fields]').hidden = !isNew;
                 row.querySelector('[data-guardian-id]').disabled = isNew;
+                row.querySelector('[data-guardian-search]').disabled = isNew;
                 row.querySelector('[data-new-fields]').querySelectorAll('input, select').forEach((field) => {
                     field.disabled = !isNew;
                 });
+            });
+            const guardianSearch = row.querySelector('[data-guardian-search]');
+            const guardianSelect = row.querySelector('[data-guardian-id]');
+            let guardianSearchTimer;
+            const loadGuardianOptions = async (search) => {
+                try {
+                    const url = new URL(form.dataset.guardianOptionsUrl, window.location.origin);
+                    if (search) url.searchParams.set('q', search);
+                    const result = await window.AppCore.request(url.toString());
+                    const selected = guardianSelect.value;
+                    guardianSelect.replaceChildren(new Option('Selecciona apoderado', ''));
+                    result.data.items.forEach((item) => guardianSelect.add(new Option(item.label, String(item.id))));
+                    if (selected && [...guardianSelect.options].some((option) => option.value === selected)) guardianSelect.value = selected;
+                } catch (error) {
+                    window.AppCore.notify('error', 'No se pudieron buscar apoderados', error.message);
+                }
+            };
+            guardianSearch.addEventListener('input', () => {
+                window.clearTimeout(guardianSearchTimer);
+                guardianSearchTimer = window.setTimeout(() => loadGuardianOptions(guardianSearch.value.trim()), 250);
+            });
+            guardianSearch.addEventListener('focus', () => {
+                if (guardianSelect.options.length === 1) loadGuardianOptions(guardianSearch.value.trim());
             });
             row.querySelector('[data-guardian-remove]').addEventListener('click', () => {
                 row.remove();
@@ -81,6 +137,8 @@
             row.querySelector('[data-guardian-mode]').dispatchEvent(new Event('change'));
             if (data) {
                 if (data.id) {
+                    const label = `${data.apellido_paterno ?? ''} ${data.apellido_materno ?? ''} ${data.nombres ?? ''} · ${data.numero_documento ?? ''}`.trim();
+                    guardianSelect.add(new Option(label, String(data.id)));
                     row.querySelector('[data-guardian-id]').value = String(data.id);
                 } else {
                     const mode = row.querySelector('[data-guardian-mode]');
@@ -196,7 +254,7 @@
                 try {
                     const response = await window.AppCore.request(deleteButton.dataset.endpoint, { method: 'DELETE' });
                     window.AppCore.notify('success', response.title, response.message);
-                    window.setTimeout(() => window.location.reload(), 450);
+                    if (table) table.ajax.reload(null, false);
                 } catch (error) {
                     window.AppCore.notify('error', 'No se pudo archivar la ficha', error.message);
                     deleteButton.disabled = false;
@@ -255,7 +313,7 @@
                 });
                 window.AppCore.notify('success', response.title, response.message);
                 modal.hide();
-                window.setTimeout(() => window.location.reload(), 420);
+                if (table) table.ajax.reload(null, false);
             } catch (error) {
                 if (error.status === 422 && error.payload?.errors) showFieldErrors(error.payload.errors);
                 else window.AppCore.notify('error', error.status === 403 ? 'Acceso denegado' : 'No se pudo guardar', error.message);
@@ -265,14 +323,6 @@
             }
         });
 
-        const stateFilter = document.querySelector('[data-student-state-filter]');
-        if (table && stateFilter) {
-            window.jQuery.fn.dataTable.ext.search.push((settings, _data, index) => {
-                if (settings.nTable.id !== 'studentsTable') return true;
-                const row = settings.aoData[index]?.nTr;
-                return !stateFilter.value || row?.dataset.state === stateFilter.value;
-            });
-            stateFilter.addEventListener('change', () => table.draw());
-        }
+        stateFilter?.addEventListener('change', () => table?.ajax.reload());
     });
 })();

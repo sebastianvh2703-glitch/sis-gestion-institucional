@@ -7,12 +7,15 @@ namespace App\Http\Controllers\Enrollment;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Enrollment\SaveStudentRequest;
 use App\Http\Requests\Enrollment\StudentActionRequest;
+use App\Http\Requests\Enrollment\StudentTableRequest;
+use App\Http\Requests\Enrollment\GuardianOptionsRequest;
 use App\Http\Resources\Enrollment\EstudianteResource;
 use App\Models\AnioEscolar;
 use App\Models\Institucion;
 use App\Models\Sede;
 use App\Services\Enrollment\StudentService;
 use App\Support\JsonApiResponse;
+use App\Support\DataTableParameters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,7 +27,36 @@ class StudentController extends Controller
         return view('administration.students.index', $service->listing(
             $this->institution($request),
             $this->activeSchoolYearOrNull($request),
-        ) + ['resourceBase' => url('/administracion/estudiantes')]);
+        ) + [
+            'resourceBase' => url('/administracion/estudiantes'),
+            'dataUrl' => route('administration.students.data'),
+            'guardianOptionsUrl' => route('administration.students.guardians'),
+        ]);
+    }
+
+    public function data(StudentTableRequest $request, StudentService $service): JsonResponse
+    {
+        $year = $this->activeSchoolYearOrNull($request);
+        $columns = [
+            0 => 'apellido_paterno',
+            1 => 'id',
+            2 => 'id',
+            3 => 'estado_general',
+        ];
+
+        return response()->json($service->dataTable(
+            $this->institution($request),
+            $year,
+            DataTableParameters::fromRequest($request, $columns, 'apellido_paterno'),
+            $request->validated(),
+        ));
+    }
+
+    public function guardianOptions(GuardianOptionsRequest $request, StudentService $service): JsonResponse
+    {
+        return JsonApiResponse::success('Apoderados disponibles', 'Resultados de búsqueda.', [
+            'items' => $service->guardianOptions($this->institution($request), (string) $request->validated('q', '')),
+        ]);
     }
 
     public function store(SaveStudentRequest $request, StudentService $service): JsonResponse

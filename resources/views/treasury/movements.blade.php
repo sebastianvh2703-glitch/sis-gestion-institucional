@@ -11,8 +11,8 @@
         </div>
     </div>
 
-    <section class="records-panel treasury-movements-panel" data-movements-workspace data-expense-url="{{ $expenseUrl }}">
-        <form class="treasury-filters" method="GET" action="{{ route('treasury.movements.index') }}">
+    <section class="records-panel treasury-movements-panel" data-movements-workspace data-expense-url="{{ $expenseUrl }}" data-receipts-source="{{ $receiptsDataUrl }}" data-expenses-source="{{ $expensesDataUrl }}">
+        <form class="treasury-filters" method="GET" action="{{ route('treasury.movements.index') }}" data-treasury-filters>
             <label class="form-field"><span>Desde</span><input class="form-control" type="date" name="desde" value="{{ request('desde') }}"></label>
             <label class="form-field"><span>Hasta</span><input class="form-control" type="date" name="hasta" value="{{ request('hasta') }}"></label>
             <label class="form-field"><span>Estado SUNAT</span><select class="form-select" name="estado_sunat"><option value="">Todos</option>@foreach(['pendiente_envio' => 'Pendiente de envío', 'aceptado' => 'Aceptado', 'rechazado' => 'Rechazado', 'anulado_comunicacion_baja' => 'Anulado'] as $value => $label)<option value="{{ $value }}" @selected(request('estado_sunat') === $value)>{{ $label }}</option>@endforeach</select></label>
@@ -21,33 +21,18 @@
         </form>
 
         <ul class="nav nav-tabs treasury-tabs" role="tablist">
-            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReceipts" type="button" role="tab"><i class="fa-solid fa-file-invoice me-2"></i>Comprobantes <span>{{ $comprobantes->count() }}</span></button></li>
-            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExpenses" type="button" role="tab"><i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Egresos <span>{{ $egresos->count() }}</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReceipts" type="button" role="tab"><i class="fa-solid fa-file-invoice me-2"></i>Comprobantes <span>{{ $receipts_count }}</span></button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExpenses" type="button" role="tab"><i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Egresos <span>{{ $expenses_count }}</span></button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCash" type="button" role="tab"><i class="fa-solid fa-cash-register me-2"></i>Cajas <span>{{ $cajas->count() }}</span></button></li>
             <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReconciliation" type="button" role="tab"><i class="fa-solid fa-building-columns me-2"></i>Conciliaciones <span>{{ $lotes->count() }}</span></button></li>
         </ul>
 
         <div class="tab-content treasury-tab-content">
             <div class="tab-pane fade show active" id="tabReceipts" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryReceiptsTable"><thead><tr><th>Comprobante</th><th>Pagador</th><th>Estudiante / concepto</th><th class="text-end">Total</th><th>Estado SUNAT</th><th class="text-end">Acciones</th></tr></thead><tbody>
-                    @foreach($comprobantes as $document)
-                        @php($firstDetail = $document->pago?->detalles?->first())
-                        @php($student = $firstDetail?->cuenta?->matricula?->estudiante)
-                        <tr>
-                            <td><span class="cell-code">{{ $document->serie }}-{{ str_pad((string) $document->correlativo, 8, '0', STR_PAD_LEFT) }}</span><small class="cell-muted">{{ \App\Support\SchoolLabels::value($document->tipo_comprobante) }} · {{ $document->pago?->numero_operacion_interna }}</small><small class="cell-muted">{{ $document->created_at?->format('d/m/Y H:i') }}</small></td>
-                            <td><span class="cell-primary">{{ $document->cliente_nombre_razon }}</span><small class="cell-muted">{{ $document->cliente_tipo_doc }} {{ $document->cliente_num_doc }}</small></td>
-                            <td><span class="cell-primary">{{ trim(($student?->nombres ?? '').' '.($student?->apellido_paterno ?? '')) ?: '—' }}</span><small class="cell-muted">{{ $firstDetail?->cuenta?->descripcion_cuota ?? 'Pago aplicado' }}</small></td>
-                            <td class="text-end text-nowrap tabular-nums"><strong>S/ {{ number_format((float) $document->total, 2) }}</strong><small class="cell-muted">IGV S/ {{ number_format((float) $document->igv, 2) }}</small></td>
-                            <td><span class="badge rounded-pill {{ match($document->estado_sunat) {'aceptado' => 'bg-success-subtle text-success', 'rechazado' => 'bg-danger-subtle text-danger', 'anulado_comunicacion_baja' => 'bg-secondary-subtle text-secondary', default => 'bg-warning-subtle text-warning-emphasis'} }}">{{ \App\Support\SchoolLabels::value($document->estado_sunat) }}</span></td>
-                            <td class="text-end"><div class="row-actions"><a class="table-action" target="_blank" rel="noopener" title="Vista imprimible" href="{{ $ticketBase }}/{{ $document->id }}/ticket"><i class="fa-solid fa-print"></i></a>@if($document->pago?->estado === 'procesado' && $document->estado_sunat !== 'aceptado')<button class="table-action danger-action" type="button" title="Anular recibo y comprobante" data-void-payment data-endpoint="{{ route('treasury.cash.payments.void', $document->pago->id) }}" data-label="{{ $document->serie }}-{{ str_pad((string) $document->correlativo, 8, '0', STR_PAD_LEFT) }}"><i class="fa-solid fa-ban"></i></button>@endif</div></td>
-                        </tr>
-                    @endforeach
-                </tbody></table></div>
+                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryReceiptsTable"><thead><tr><th>Comprobante</th><th>Pagador</th><th>Estudiante / concepto</th><th class="text-end">Total</th><th>Estado SUNAT</th><th class="text-end">Acciones</th></tr></thead><tbody></tbody></table></div>
             </div>
             <div class="tab-pane fade" id="tabExpenses" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryExpensesTable"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Documento</th><th>Caja</th><th class="text-end">Monto</th><th>Registrado por</th></tr></thead><tbody>
-                    @foreach($egresos as $expense)<tr><td>{{ $expense->fecha_egreso?->format('d/m/Y') }}</td><td><span class="cell-primary">{{ $expense->razon_social_proveedor }}</span><small class="cell-muted">{{ $expense->ruc_proveedor ?: 'Sin RUC' }}</small></td><td>{{ $expense->concepto_egreso }}</td><td>{{ \App\Support\SchoolLabels::value($expense->tipo_documento_sustento) }} · {{ $expense->numero_documento }}</td><td>{{ $expense->caja_id ? '#'.$expense->caja_id : '—' }}</td><td class="text-end text-nowrap tabular-nums"><strong>S/ {{ number_format((float) $expense->monto, 2) }}</strong></td><td>{{ $expense->usuarioRegistro?->name ?? '—' }}</td></tr>@endforeach
-                </tbody></table></div>
+                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryExpensesTable"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Documento</th><th>Caja</th><th class="text-end">Monto</th><th>Registrado por</th></tr></thead><tbody></tbody></table></div>
             </div>
             <div class="tab-pane fade" id="tabCash" role="tabpanel">
                 <div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Caja</th><th>Sede</th><th>Cajero</th><th>Apertura</th><th>Cierre</th><th class="text-end">Sistema</th><th class="text-end">Declarado</th><th>Estado</th></tr></thead><tbody>

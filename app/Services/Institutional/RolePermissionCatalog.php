@@ -18,6 +18,7 @@ final class RolePermissionCatalog
                 'institucional.anios.ver' => 'Ver años escolares',
                 'institucional.anios.gestionar' => 'Gestionar años y periodos',
                 'institucional.roles.gestionar' => 'Gestionar permisos de roles',
+                'institucional.auditoria.ver' => 'Consultar auditoría institucional',
             ]],
             'talento_humano' => ['label' => 'Talento humano', 'permissions' => [
                 'talento_humano.personal.ver' => 'Ver personal',

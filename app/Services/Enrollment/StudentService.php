@@ -13,7 +13,9 @@ use App\Models\Sede;
 use App\Models\AnioEscolar;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\DataTableParameters;
 use Illuminate\Support\Arr;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,27 +23,104 @@ class StudentService
 {
     public function __construct(private readonly AuditLogger $auditLogger) {}
 
-    /** @return array{students: \Illuminate\Database\Eloquent\Collection, guardians: \Illuminate\Database\Eloquent\Collection} */
+    /** @return array{students_count:int,active_students_count:int} */
     public function listing(Institucion $institution, ?AnioEscolar $schoolYear): array
     {
         Gate::authorize('viewStudents', $institution);
 
         return [
-            'students' => Estudiante::query()->forInstitution((int) $institution->id)
-                ->select([
-                    'id', 'institucion_id', 'codigo_estudiante_siagie', 'tipo_documento', 'numero_documento',
-                    'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'sexo', 'estado_general',
-                ])
-                ->withCount('apoderados')
-                ->with([
-                    'matriculas' => fn ($query) => $schoolYear
-                        ? $query->where('anio_escolar_id', $schoolYear->id)->with('seccion.grado.nivel')
-                        : $query->with('seccion.grado.nivel'),
-                ])
-                ->orderBy('apellido_paterno')->orderBy('apellido_materno')->orderBy('nombres')->get(),
-            'guardians' => Apoderado::query()->forInstitution((int) $institution->id)
-                ->orderBy('apellido_paterno')->orderBy('nombres')->get(),
+            'students_count' => Estudiante::query()->forInstitution((int) $institution->id)->count(),
+            'active_students_count' => Estudiante::query()->forInstitution((int) $institution->id)
+                ->where('estado_general', 'activo')->count(),
         ];
+    }
+
+    /** @param array<string, mixed> $filters
+     * @return array{draw:int,recordsTotal:int,recordsFiltered:int,data:array<int,array<string,mixed>>}
+     */
+    public function dataTable(
+        Institucion $institution,
+        ?AnioEscolar $schoolYear,
+        DataTableParameters $parameters,
+        array $filters,
+    ): array {
+        Gate::authorize('viewStudents', $institution);
+
+        $base = Estudiante::query()->forInstitution((int) $institution->id);
+        $recordsTotal = (clone $base)->count();
+        $query = (clone $base)
+            ->select([
+                'id', 'institucion_id', 'codigo_estudiante_siagie', 'tipo_documento', 'numero_documento',
+                'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'sexo', 'estado_general',
+            ])
+            ->withCount('apoderados')
+            ->with(['matriculas' => fn ($matriculas) => $schoolYear
+                ? $matriculas->where('anio_escolar_id', $schoolYear->id)->with('seccion.grado.nivel')
+                : $matriculas->whereRaw('1 = 0')]);
+
+        if (filled($filters['estado'] ?? null)) {
+            $query->where('estado_general', $filters['estado']);
+        }
+        if ($parameters->search !== '') {
+            $pattern = '%'.DataTableParameters::escapeLike($parameters->search).'%';
+            $query->where(function (Builder $search) use ($pattern): void {
+                foreach (['nombres', 'apellido_paterno', 'apellido_materno', 'numero_documento', 'codigo_estudiante_siagie'] as $column) {
+                    $search->orWhereRaw("estudiantes.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+                }
+            });
+        }
+
+        $recordsFiltered = (clone $query)->count();
+        $rows = $query->orderBy($parameters->orderColumn ?? 'apellido_paterno', $parameters->orderDirection)
+            ->orderBy('estudiantes.id')
+            ->offset($parameters->start)->limit($parameters->length)->get();
+
+        $data = $rows->map(static function (Estudiante $student): array {
+            $enrollment = $student->matriculas->first();
+            $section = $enrollment?->seccion;
+            $grade = $section?->grado;
+
+            return [
+                'id' => (int) $student->id,
+                'nombres' => trim($student->nombres.' '.$student->apellido_paterno.' '.$student->apellido_materno),
+                'iniciales' => mb_strtoupper(mb_substr($student->nombres, 0, 1).mb_substr($student->apellido_paterno, 0, 1)),
+                'edad' => $student->fecha_nacimiento?->age,
+                'sexo' => $student->sexo === 'F' ? 'Femenino' : 'Masculino',
+                'tipo_documento' => $student->tipo_documento,
+                'numero_documento' => $student->numero_documento,
+                'codigo_siagie' => $student->codigo_estudiante_siagie ?: 'pendiente',
+                'apoderados_count' => (int) $student->apoderados_count,
+                'nivel' => $grade?->nivel?->nombre,
+                'grado' => $grade?->nombre,
+                'seccion' => $section?->nombre,
+                'matricula_estado' => $enrollment?->estado,
+                'estado' => $student->estado_general,
+            ];
+        })->all();
+
+        return $parameters->response($recordsTotal, $recordsFiltered, $data);
+    }
+
+    /** @return array<int, array{id:int,label:string}> */
+    public function guardianOptions(Institucion $institution, string $search): array
+    {
+        Gate::authorize('viewStudents', $institution);
+
+        $query = Apoderado::query()->forInstitution((int) $institution->id);
+        if (trim($search) !== '') {
+            $pattern = '%'.DataTableParameters::escapeLike(trim($search)).'%';
+            $query->where(function (Builder $builder) use ($pattern): void {
+                foreach (['nombres', 'apellido_paterno', 'apellido_materno', 'numero_documento'] as $column) {
+                    $builder->orWhereRaw("apoderados.{$column} LIKE ? ESCAPE '!'", [$pattern]);
+                }
+            });
+        }
+
+        return $query->orderBy('apellido_paterno')->orderBy('nombres')->limit(25)->get()
+            ->map(static fn (Apoderado $guardian): array => [
+                'id' => (int) $guardian->id,
+                'label' => trim($guardian->apellido_paterno.' '.$guardian->apellido_materno.' '.$guardian->nombres).' · '.$guardian->numero_documento,
+            ])->all();
     }
 
     public function find(Institucion $institution, int $studentId, ?AnioEscolar $schoolYear = null): Estudiante
