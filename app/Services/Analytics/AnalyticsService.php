@@ -9,6 +9,7 @@ use App\Models\Institucion;
 use App\Models\Sede;
 use App\Models\User;
 use App\Services\Institutional\PlanFeatureAccess;
+use App\Support\CsvCellSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -149,7 +150,7 @@ class AnalyticsService
         }
 
         foreach ($rows as $row) {
-            fputcsv($stream, array_map($this->safeCsvCell(...), $row), ',', '"', '\\');
+            fputcsv($stream, array_map(CsvCellSanitizer::sanitize(...), $row), ',', '"', '\\');
         }
 
         rewind($stream);
@@ -604,13 +605,6 @@ class AnalyticsService
                 'total' => $canViewRisk ? (int) $riskSeverity->sum('total') : null,
             ],
         ];
-    }
-
-    private function safeCsvCell(mixed $value): string
-    {
-        $cell = (string) $value;
-
-        return preg_match('/^[\x00-\x20]*[=+\-@]/u', $cell) === 1 ? "'".$cell : $cell;
     }
 
     private function formatMoney(mixed $value): string

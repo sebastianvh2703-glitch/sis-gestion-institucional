@@ -18,10 +18,16 @@ class AcademicSectionController extends AcademicController
 {
     public function index(Request $request, AcademicSectionService $service): View
     {
-        Gate::authorize('viewSections', $this->institution($request));
+        $institution = $this->institution($request);
+        Gate::authorize('viewSections', $institution);
+
         return view('academic.sections.index', $service->listing(
-            $this->institution($request), $this->activeSede($request), $this->activeSchoolYear($request),
-        ) + ['resourceBase' => url('/academica/secciones')]);
+            $institution, $this->activeSede($request), $this->activeSchoolYear($request),
+        ) + [
+            'resourceBase' => url('/academica/secciones'),
+            'canExportSiagieNomina' => Gate::allows('siagie.nomina', $institution),
+            'canExportSiagieActa' => Gate::allows('siagie.acta', $institution),
+        ]);
     }
 
     public function store(SaveSeccionRequest $request, AcademicSectionService $service): JsonResponse

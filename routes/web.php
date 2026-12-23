@@ -24,6 +24,7 @@ use App\Http\Controllers\Treasury\TreasuryController;
 use App\Http\Controllers\Social\SocialController;
 use App\Http\Controllers\Institutional\AuditController;
 use App\Http\Controllers\Academic\RiskAlertController;
+use App\Http\Controllers\Academic\SiagieExportController;
 use App\Http\Controllers\Saas\SaasAdminController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\Portal\PortalController;
@@ -136,6 +137,17 @@ Route::middleware(['auth', 'institutional.context'])->group(function (): void {
         Route::get('/secciones/{seccion}', [AcademicSectionController::class, 'show'])->whereNumber('seccion')->name('sections.show');
         Route::put('/secciones/{seccion}', [AcademicSectionController::class, 'update'])->whereNumber('seccion')->name('sections.update');
         Route::delete('/secciones/{seccion}', [AcademicSectionController::class, 'destroy'])->whereNumber('seccion')->name('sections.destroy');
+
+        Route::prefix('siagie')->name('siagie.')->group(function (): void {
+            Route::get('/nomina/{seccion}', [SiagieExportController::class, 'nomina'])
+                ->whereNumber('seccion')->name('nomina');
+            Route::get('/nomina/{seccion}/csv', [SiagieExportController::class, 'nominaCsv'])
+                ->whereNumber('seccion')->name('nomina.csv');
+            Route::get('/acta/{seccion}', [SiagieExportController::class, 'acta'])
+                ->whereNumber('seccion')->name('acta');
+            Route::get('/acta/{seccion}/csv', [SiagieExportController::class, 'actaCsv'])
+                ->whereNumber('seccion')->name('acta.csv');
+        });
 
         Route::get('/curriculo', [AcademicCurriculumController::class, 'index'])->name('curriculum.index');
         Route::get('/areas/{area}', [AcademicCurriculumController::class, 'showArea'])->whereNumber('area')->name('areas.show');
