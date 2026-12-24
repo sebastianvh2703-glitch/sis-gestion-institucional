@@ -106,8 +106,20 @@ class NonFunctionalHardeningTest extends DemoFeatureTestCase
 
     public function test_views_render_local_assets_and_every_vendor_reference_exists(): void
     {
-        foreach (['/login', '/recuperar-contrasena', '/restablecer-contrasena/token'] as $uri) {
-            $this->assertNoRemovedCdnUrls($this->get($uri)->assertOk()->getContent());
+        $accessPageHooks = [
+            '/login' => ['name="identifier"', 'name="remember"', 'data-auth-login', 'data-password-toggle'],
+            '/recuperar-contrasena' => ['name="email"', 'data-password-recovery-form', 'data-password-recovery-feedback'],
+            '/restablecer-contrasena/token' => ['name="token"', 'name="password_confirmation"', 'data-password-toggle'],
+        ];
+        foreach ($accessPageHooks as $uri => $hooks) {
+            $html = $this->get($uri)->assertOk()->getContent();
+            $this->assertNoRemovedCdnUrls($html);
+            $this->assertStringContainsString('data-mode-toggle', $html);
+            $this->assertStringContainsString('data-palette-choice="petroleo"', $html);
+            $this->assertMatchesRegularExpression('/<script nonce="[A-Za-z0-9+\/=]+">/', $html);
+            foreach ($hooks as $hook) {
+                $this->assertStringContainsString($hook, $html);
+            }
         }
 
         $this->actingAs($this->director);
@@ -136,7 +148,11 @@ class NonFunctionalHardeningTest extends DemoFeatureTestCase
         );
 
         $this->subscription('enterprise')->update(['estado' => 'suspendida']);
-        $this->assertNoRemovedCdnUrls($this->get('/suscripcion/estado')->assertOk()->getContent());
+        $suspendedHtml = $this->get('/suscripcion/estado')->assertOk()->getContent();
+        $this->assertNoRemovedCdnUrls($suspendedHtml);
+        $this->assertStringContainsString('data-mode-toggle', $suspendedHtml);
+        $this->assertStringContainsString('data-palette-choice="petroleo"', $suspendedHtml);
+        $this->assertMatchesRegularExpression('/<script nonce="[A-Za-z0-9+\/=]+">/', $suspendedHtml);
 
         $superAdmin = User::query()->where('email', 'superadmin@sistema.pe')->firstOrFail();
         $this->actingAs($superAdmin)->withSession(['institucion_activa_id' => $this->institution->id]);
