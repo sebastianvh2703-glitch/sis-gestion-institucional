@@ -1,12 +1,14 @@
 <div class="portal-page portal-dashboard">
-    <div class="portal-heading">
-        <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> {{ now()->format('d/m/Y') }} <span class="eyebrow-dot">·</span> MI PORTAL</div>
-            <h1>Hola, {{ auth()->user()->nombres ?: auth()->user()->name }}</h1>
-            <p class="heading-subtitle">Un resumen claro de tus aprendizajes y comunicaciones.</p>
-        </div>
-        <span class="portal-year-chip"><i class="fa-regular fa-calendar"></i> {{ $anioEscolarActivo?->nombre ?? 'Sin año escolar activo' }}</span>
-    </div>
+    <x-ui.page-header
+        :title="'Hola, '.(auth()->user()->nombres ?: auth()->user()->name)"
+        description="Un resumen claro de tus aprendizajes y comunicaciones."
+        :eyebrow="now()->format('d/m/Y').' · MI PORTAL'"
+        class="portal-heading"
+    >
+        <x-slot:actions>
+            <span class="portal-year-chip"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ $anioEscolarActivo?->nombre ?? 'Sin año escolar activo' }}</span>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <section class="portal-welcome">
         <div class="portal-welcome-mark"><i class="fa-solid fa-book-open-reader"></i></div>
@@ -19,11 +21,12 @@
     </section>
 
     <section class="portal-kpi-grid" aria-label="Resumen del portal">
-        <article class="portal-kpi-card"><span class="portal-kpi-icon"><i class="fa-solid fa-children"></i></span><strong>{{ $portalDashboard['students']->count() }}</strong><span>{{ $portalDashboard['role'] === 'estudiante' ? 'Matrícula activa' : 'Hijos en el año activo' }}</span></article>
-        <article class="portal-kpi-card"><span class="portal-kpi-icon"><i class="fa-solid fa-chart-line"></i></span><strong>{{ $portalDashboard['attendance_percent'] === null ? '—' : $portalDashboard['attendance_percent'].'%' }}</strong><span>Asistencia de los últimos 30 días</span></article>
-        <article class="portal-kpi-card"><span class="portal-kpi-icon"><i class="fa-regular fa-pen-to-square"></i></span><strong>{{ $portalDashboard['pending_agenda'] }}</strong><span>Lecturas de agenda pendientes</span></article>
+        <x-ui.stat-card label="{{ $portalDashboard['role'] === 'estudiante' ? 'Matrícula activa' : 'Hijos en el año activo' }}" :value="number_format($portalDashboard['students']->count())" icon="fa-solid fa-children" hint="Año escolar seleccionado" class="portal-stat-card tabular-nums" />
+        <x-ui.stat-card label="Asistencia de los últimos 30 días" :value="$portalDashboard['attendance_percent'] === null ? '—' : $portalDashboard['attendance_percent'].'%'" icon="fa-solid fa-chart-line" hint="Registros de presencia" class="portal-stat-card tabular-nums" />
+        <x-ui.stat-card label="Lecturas de agenda pendientes" :value="number_format($portalDashboard['pending_agenda'])" icon="fa-regular fa-pen-to-square" hint="Comunicaciones por revisar" class="portal-stat-card tabular-nums" />
         @if($portalDashboard['show_financial_summary'])
-            <article class="portal-kpi-card"><span class="portal-kpi-icon"><i class="fa-regular fa-credit-card"></i></span><strong>{{ $portalDashboard['financial']['vencidas'] }}</strong><span>Cuotas vencidas · <a href="{{ route('portal.account.index') }}">ver estado de cuenta</a></span></article>
+            <x-ui.stat-card label="Cuotas vencidas" :value="number_format($portalDashboard['financial']['vencidas'])" icon="fa-regular fa-credit-card" hint="Revisar el estado de cuenta" class="portal-stat-card tabular-nums" />
+            <a class="portal-finance-link" href="{{ route('portal.account.index') }}">Ver estado de cuenta</a>
         @endif
     </section>
 
@@ -33,11 +36,27 @@
             <span class="portal-count">{{ $portalDashboard['students']->count() }} {{ $portalDashboard['students']->count() === 1 ? 'estudiante' : 'estudiantes' }}</span>
         </div>
 
+        @if($portalDashboard['role'] === 'padre_apoderado' && $portalDashboard['students']->count() > 1)
+            <form class="portal-student-switcher" method="GET" action="{{ route('portal.grades.index') }}" data-submit-on-change>
+                <label for="portalStudent">Consultar estudiante</label>
+                <select class="form-select" id="portalStudent" name="estudiante_id">
+                    @foreach($portalDashboard['students'] as $option)
+                        <option value="{{ $option->id }}">{{ trim($option->nombres.' '.$option->apellido_paterno.' '.$option->apellido_materno) }} · {{ $option->matriculas->first()?->seccion?->grado?->nombre ?? 'Grado pendiente' }} {{ $option->matriculas->first()?->seccion?->nombre ?? '' }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-primary" type="submit">Ver información</button>
+            </form>
+        @endif
+
         @forelse($portalDashboard['students'] as $child)
             @php($enrollment = $child->matriculas->first())
             <article class="portal-child-row">
                 <div class="portal-child-avatar">{{ mb_strtoupper(mb_substr($child->nombres, 0, 1).mb_substr($child->apellido_paterno, 0, 1)) }}</div>
                 <div class="portal-child-copy"><strong>{{ trim($child->nombres.' '.$child->apellido_paterno.' '.$child->apellido_materno) }}</strong><span>{{ $enrollment?->seccion?->grado?->nombre ?? 'Grado pendiente' }} · {{ $enrollment?->seccion?->nombre ?? 'Sección pendiente' }}</span></div>
+                @if($enrollment)
+                    @php($enrollmentVariant = match($enrollment->estado){'matriculado'=>'success','pre_matriculado'=>'info','retirado','trasladado_salida'=>'neutral',default=>'warning'})
+                    <x-ui.badge :variant="$enrollmentVariant" class="portal-enrollment-status">{{ \App\Support\SchoolLabels::value($enrollment->estado) }}</x-ui.badge>
+                @endif
                 <div class="portal-child-actions">
                     @if($enrollment)
                         <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.grades.report', $enrollment->id) }}"><i class="fa-regular fa-file-lines"></i> Libreta</a>
@@ -46,7 +65,7 @@
                 </div>
             </article>
         @empty
-            <div class="portal-empty-state"><span><i class="fa-solid fa-user-graduate"></i></span><strong>Aún no hay una matrícula activa</strong><p>Cuando la institución registre la matrícula del año escolar, aparecerá aquí.</p></div>
+            <x-ui.empty-state title="Aún no hay una matrícula activa" description="Cuando la institución registre la matrícula del año escolar, aparecerá aquí." icon="fa-solid fa-user-graduate" class="portal-empty-state" />
         @endforelse
     </section>
 
@@ -55,6 +74,11 @@
         <a class="{{ $planPermite('asistencia') ? '' : 'portal-link-locked' }}" href="{{ route('portal.attendance.index') }}" @unless($planPermite('asistencia')) data-feature-locked title="La asistencia del portal está disponible en Pro y Enterprise" @endunless><span><i class="fa-solid fa-calendar-check"></i></span><strong>Asistencia @unless($planPermite('asistencia'))<em>PRO</em>@endunless</strong><small>{{ $planPermite('asistencia') ? 'Resumen mensual y detalle diario' : 'Disponible en planes Pro y Enterprise' }}</small></a>
         @if($portalDashboard['role'] === 'padre_apoderado')
             <a class="{{ $planPermite('tesoreria') ? '' : 'portal-link-locked' }}" href="{{ route('portal.account.index') }}" @unless($planPermite('tesoreria')) data-feature-locked title="El estado de cuenta del portal está disponible en Pro y Enterprise" @endunless><span><i class="fa-regular fa-credit-card"></i></span><strong>Estado de cuenta @unless($planPermite('tesoreria'))<em>PRO</em>@endunless</strong><small>{{ $planPermite('tesoreria') ? 'Cuotas, pagos y comprobantes familiares' : 'Disponible en planes Pro y Enterprise' }}</small></a>
+        @endif
+        @if($institucion)
+            @can('social.viewCommunications', $institucion)
+                <a href="{{ route('social.communications.index') }}"><span><i class="fa-regular fa-newspaper"></i></span><strong>Comunicados y noticias</strong><small>Avisos de la comunidad educativa</small></a>
+            @endcan
         @endif
     </section>
 </div>

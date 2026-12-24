@@ -3,6 +3,8 @@
     'value',
     'icon' => null,
     'hint' => null,
+    'valueAttributes' => [],
+    'hintAttributes' => [],
 ])
 
 <article {{ $attributes->class(['ac-stat-card']) }}>
@@ -11,9 +13,9 @@
     @endif
     <div class="ac-stat-card__copy">
         <span class="ac-stat-card__label">{{ $label }}</span>
-        <strong class="ac-stat-card__value">{{ $value }}</strong>
+        <strong {{ (new \Illuminate\View\ComponentAttributeBag($valueAttributes))->class(['ac-stat-card__value']) }}>{{ $value }}</strong>
         @if($hint)
-            <span class="ac-stat-card__label">{{ $hint }}</span>
+            <span {{ (new \Illuminate\View\ComponentAttributeBag($hintAttributes))->class(['ac-stat-card__label', 'ac-stat-card__hint']) }}>{{ $hint }}</span>
         @endif
     </div>
 </article>

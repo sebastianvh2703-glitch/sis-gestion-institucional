@@ -2848,6 +2848,29 @@ html[data-mode] [data-numeric] * { font-variant-numeric: tabular-nums; }
 }
 
 @media (max-width: 420px) {
+    .topbar {
+        min-height: 80px;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .topbar-context {
+        order: 2;
+        flex: 1 0 100%;
+    }
+
+    .sidebar-toggle {
+        order: 1;
+        margin-right: 0;
+    }
+
+    .topbar-actions {
+        order: 1;
+        margin-left: auto;
+    }
+
     .topbar-user { gap: 5px; }
     .topbar-user .logout-button { width: 31px; height: 31px; flex-basis: 31px; }
     .dt-container .dt-paging .dt-paging-button { min-width: 30px; padding-right: 7px !important; padding-left: 7px !important; }
