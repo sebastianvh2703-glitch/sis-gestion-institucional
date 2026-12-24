@@ -117,17 +117,17 @@
                     const overdue = account.status === 'vencido';
                     const partial = account.status === 'pagado_parcial';
                     const stateLabel = overdue ? 'Vencida' : partial ? 'Pago parcial' : 'Pendiente';
-                    const stateClass = overdue ? 'bg-danger-subtle text-danger' : partial ? 'bg-info-subtle text-info-emphasis' : 'bg-warning-subtle text-warning-emphasis';
+                    const stateClass = overdue ? 'ac-badge--danger' : partial ? 'ac-badge--info' : 'ac-badge--warning';
                     return `
                         <label class="debtor-account-row">
                             <input class="form-check-input" type="checkbox" data-debt-select value="${account.id}">
                             <span class="debt-description"><strong>${escapeHtml(account.description)}</strong><small>Vence ${escapeHtml(account.due ?? '—')} · ${escapeHtml(account.concept ?? '')}</small></span>
-                            <span class="badge rounded-pill ${stateClass}">${stateLabel}</span>
+                            <span class="ac-badge ${stateClass}">${stateLabel}</span>
                             <span class="debt-balance">${money(toCents(account.balance))}</span>
                         </label>`;
                 }).join('');
                 card.innerHTML = `
-                    <header class="debtor-card-heading"><span class="debtor-avatar"><i class="fa-solid fa-user-graduate"></i></span><span><strong>${escapeHtml(debtor.student.name)}</strong><small>${escapeHtml(debtor.student.document ?? '')} · ${escapeHtml(debtor.student.code ?? '')} · ${escapeHtml(debtor.student.level ?? '')} ${escapeHtml(debtor.student.section ?? '')}</small></span><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis debtor-debt-badge">Con deuda</span><label class="form-field debtor-guardian"><span>Apoderado pagador</span><select class="form-select" data-debtor-payer>${guardianOptions}</select></label></header>
+                    <header class="debtor-card-heading"><span class="debtor-avatar rounded-circle"><i class="fa-solid fa-user-graduate"></i></span><span><strong>${escapeHtml(debtor.student.name)}</strong><small>${escapeHtml(debtor.student.document ?? '')} · ${escapeHtml(debtor.student.code ?? '')} · ${escapeHtml(debtor.student.level ?? '')} ${escapeHtml(debtor.student.section ?? '')}</small></span><span class="ac-badge ac-badge--warning debtor-debt-badge">Con deuda</span><label class="form-field debtor-guardian"><span>Apoderado pagador</span><select class="form-select" data-debtor-payer>${guardianOptions}</select></label></header>
                     <div class="debtor-account-list">${accountRows}</div>
                     <footer class="debtor-card-footer"><span><b data-selected-count>0</b> cuotas seleccionadas</span><button type="button" class="btn btn-sm btn-primary app-primary-button" data-open-payment ${hasCashbox ? '' : 'disabled'}><i class="fa-solid fa-cash-register me-2"></i>Preparar cobro</button></footer>`;
                 results.append(card);

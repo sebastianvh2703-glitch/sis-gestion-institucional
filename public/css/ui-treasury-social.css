@@ -1,0 +1,1243 @@
+.ui-treasury-social {
+    display: grid;
+    min-width: 0;
+    gap: 18px;
+    color: var(--ac-text);
+    font-family: 'Manrope', sans-serif;
+}
+
+.ui-treasury-social .ac-page-header {
+    align-items: center;
+    margin: 0;
+}
+
+.ui-treasury-social .ac-page-header__eyebrow,
+.ui-treasury-social .section-kicker {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .ac-page-header__title {
+    margin: 4px 0 5px;
+}
+
+.ui-treasury-social .ac-page-header__description {
+    max-width: 760px;
+}
+
+.ui-treasury-social .ac-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+}
+
+.ui-treasury-social .app-primary-button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--ac-accent-on);
+    background: var(--ac-accent);
+    font-size: .875rem;
+    font-weight: 700;
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--ac-accent) 18%, transparent);
+}
+
+.ui-treasury-social .app-primary-button:hover {
+    color: var(--ac-accent-on);
+    background: var(--ac-accent-hover);
+}
+
+.ui-treasury-social :is(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid var(--ac-ring);
+    outline-offset: 2px;
+}
+
+.ui-ts-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: stretch;
+    gap: 11px;
+}
+
+.ui-ts-stat-grid .ac-stat-card {
+    min-height: 82px;
+    padding: 14px 16px;
+    border-radius: 14px;
+}
+
+.ui-ts-stat-grid .ac-stat-card__icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+}
+
+.ui-ts-stat-grid .ac-stat-card__value {
+    font-size: 1.08rem;
+}
+
+.ui-ts-context {
+    align-self: center;
+    white-space: normal;
+}
+
+.ui-treasury-social .records-panel,
+.ui-treasury-social .notification-inbox,
+.ui-treasury-social .notification-preference-card,
+.ui-treasury-social .social-filter-bar,
+.ui-treasury-social .social-post-card,
+.ui-treasury-social .agenda-event-card,
+.ui-treasury-social .chat-workspace,
+.ui-treasury-social .cashbox-panel,
+.ui-treasury-social .debtor-card,
+.ui-treasury-social .billing-document-card {
+    min-width: 0;
+    border: 1px solid var(--ac-border);
+    border-radius: 15px;
+    color: var(--ac-text);
+    background: var(--ac-surface);
+    box-shadow: 0 8px 25px color-mix(in srgb, var(--ac-text) 4%, transparent);
+}
+
+.ui-treasury-social .records-panel,
+.ui-treasury-social .notification-inbox,
+.ui-treasury-social .social-post-card,
+.ui-treasury-social .chat-workspace,
+.ui-treasury-social .cashbox-panel,
+.ui-treasury-social .debtor-card {
+    overflow: hidden;
+}
+
+.ui-treasury-social .records-toolbar,
+.ui-treasury-social .record-modal-header,
+.ui-treasury-social .record-modal-footer,
+.ui-treasury-social .notification-inbox-item,
+.ui-treasury-social .notification-inbox-footer,
+.ui-treasury-social .chat-inbox-header,
+.ui-treasury-social .chat-conversation-item,
+.ui-treasury-social .chat-thread-header,
+.ui-treasury-social .chat-composer {
+    border-color: var(--ac-border);
+}
+
+.ui-treasury-social .records-toolbar {
+    align-items: center;
+    padding: 17px 20px;
+}
+
+.ui-treasury-social .records-toolbar h2,
+.ui-treasury-social .social-post-card h2,
+.ui-treasury-social .agenda-event-body h2,
+.ui-treasury-social .notification-inbox-copy h2,
+.ui-treasury-social .notification-preference-card h2,
+.ui-treasury-social .chat-inbox-header h2 {
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .records-toolbar h2 {
+    margin: 3px 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .records-count,
+.ui-treasury-social .cell-muted,
+.ui-treasury-social .cash-search-hint,
+.ui-treasury-social .form-text,
+.ui-treasury-social .form-hint {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .cell-code {
+    color: var(--ac-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .ac-table-shell {
+    min-width: 0;
+    overflow: hidden;
+    border-color: var(--ac-border);
+    border-radius: 14px;
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .records-table-wrap {
+    padding: 0 12px;
+}
+
+.ui-treasury-social .records-table {
+    min-width: 760px;
+    margin: 0;
+    color: var(--ac-text);
+    font-size: .875rem;
+}
+
+.ui-ts-concepts .records-table {
+    min-width: 920px;
+}
+
+.ui-treasury-social .records-table thead th {
+    padding: 13px 12px;
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+    background: var(--ac-surface-elevated);
+    font-size: .75rem;
+    font-weight: 750;
+    letter-spacing: .045em;
+    white-space: nowrap;
+}
+
+.ui-treasury-social .records-table tbody td {
+    padding: 13px 12px;
+    border-color: var(--ac-border);
+    color: var(--ac-text);
+    vertical-align: middle;
+}
+
+.ui-treasury-social .records-table tbody tr:hover > * {
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .cell-primary {
+    color: var(--ac-text);
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .cell-muted {
+    display: block;
+    margin-top: 3px;
+    font-size: .78rem;
+}
+
+.ui-treasury-social .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+.ui-treasury-social .row-actions {
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+.ui-treasury-social .table-action {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .table-action:hover {
+    border-color: var(--ac-border);
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .danger-action {
+    color: var(--ac-danger);
+}
+
+.ui-treasury-social .ac-badge {
+    white-space: nowrap;
+}
+
+.ui-treasury-social .records-datatable-top,
+.ui-treasury-social .records-datatable-bottom {
+    gap: 12px;
+    padding: 12px 16px;
+    color: var(--ac-text-muted);
+    font-size: .8125rem;
+}
+
+.ui-treasury-social .dt-container,
+.ui-treasury-social .ac-table-shell .dt-container {
+    color: var(--ac-text-muted);
+    background: transparent;
+}
+
+.ui-treasury-social .dt-container .dt-search input,
+.ui-treasury-social .dt-container .dt-length select {
+    min-height: 38px;
+    border: 1px solid var(--ac-border);
+    border-radius: 999px;
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .ac-table-shell[data-table-density="compact"] .records-table {
+    min-width: 800px;
+}
+
+.ui-treasury-social .ac-table-shell[data-table-density="compact"] .records-table > :not(caption) > * > * {
+    padding-block: 8px;
+    font-size: .8rem;
+}
+
+.ui-treasury-social .form-field {
+    color: var(--ac-text-muted);
+    font-size: .8125rem;
+}
+
+.ui-treasury-social .form-field .form-control,
+.ui-treasury-social .form-field .form-select,
+.ui-treasury-social .social-filter-bar .form-select,
+.ui-treasury-social .treasury-filters .form-control,
+.ui-treasury-social .treasury-filters .form-select,
+.ui-treasury-social .cash-search-form .form-control {
+    min-height: 40px;
+    border-color: var(--ac-border);
+    border-radius: 10px;
+    color: var(--ac-text);
+    background-color: var(--ac-surface-elevated);
+    font-size: .875rem;
+    box-shadow: none;
+}
+
+.ui-treasury-social .form-field .form-control:focus,
+.ui-treasury-social .form-field .form-select:focus,
+.ui-treasury-social .social-filter-bar .form-select:focus,
+.ui-treasury-social .treasury-filters .form-control:focus,
+.ui-treasury-social .treasury-filters .form-select:focus,
+.ui-treasury-social .cash-search-form .form-control:focus {
+    border-color: var(--ac-accent);
+    box-shadow: 0 0 0 3px var(--ac-ring);
+}
+
+.ui-treasury-social .input-group-text {
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .record-modal,
+.ui-treasury-social .modal-content {
+    border: 1px solid var(--ac-border);
+    border-radius: 17px;
+    color: var(--ac-text);
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .record-modal-header,
+.ui-treasury-social .record-modal-footer {
+    padding: 18px 22px;
+}
+
+.ui-treasury-social .record-modal .modal-title {
+    color: var(--ac-text);
+    font-size: 1.12rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .record-modal .modal-body {
+    padding: 22px;
+}
+
+.ui-treasury-social .record-modal-footer {
+    gap: 9px;
+}
+
+.ui-treasury-social .modal-footnote {
+    margin-right: auto;
+    color: var(--ac-text-muted);
+    font-size: .78rem;
+}
+
+.ui-treasury-social .treasury-plan-stamp {
+    min-height: 36px;
+}
+
+.ui-treasury-social .cashdesk-workspace {
+    gap: 16px;
+}
+
+.ui-treasury-social .cashbox-panel {
+    grid-template-columns: auto minmax(0, 1fr) minmax(250px, 360px);
+    gap: 18px;
+    padding: 19px;
+    border-radius: 16px;
+}
+
+.ui-treasury-social .cashbox-closed-panel {
+    grid-template-columns: auto minmax(0, 1fr) minmax(330px, 1.1fr);
+}
+
+.ui-treasury-social .cashbox-mark,
+.ui-treasury-social .cashbox-active-icon,
+.ui-treasury-social .debtor-avatar {
+    border: 1px solid var(--ac-border);
+    border-radius: 50%;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .cashbox-copy h2 {
+    margin: 7px 0;
+    color: var(--ac-text);
+    font-size: 1.03rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .cashbox-copy p,
+.ui-treasury-social .cashbox-balance .ac-stat-card__hint {
+    color: var(--ac-text-muted);
+    font-size: .8rem;
+}
+
+.ui-treasury-social .cashbox-balance {
+    display: flex;
+    min-width: 0;
+    min-height: 82px;
+    align-items: center;
+    padding: 14px;
+    border-color: var(--ac-border);
+    border-radius: 14px;
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .cashbox-balance .ac-stat-card__value {
+    font-size: 1.22rem;
+}
+
+.ui-treasury-social .cash-close-form {
+    grid-column: 1 / -1;
+}
+
+.ui-treasury-social .cash-open-form,
+.ui-treasury-social .cash-close-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+    gap: 11px;
+}
+
+.ui-treasury-social .cash-open-form .form-control,
+.ui-treasury-social .cash-close-form .form-control {
+    min-height: 40px;
+}
+
+.ui-treasury-social .cash-search-panel,
+.ui-treasury-social .cash-history-panel {
+    overflow: hidden;
+}
+
+.ui-treasury-social .cash-search-form {
+    gap: 12px;
+    padding: 0 20px 17px;
+}
+
+.ui-treasury-social .cash-search-form .form-field {
+    gap: 6px;
+}
+
+.ui-treasury-social .cash-search-form .btn {
+    min-height: 40px;
+}
+
+.ui-treasury-social .cash-debtor-results {
+    gap: 12px;
+}
+
+.ui-treasury-social .debtor-card {
+    border-radius: 13px;
+}
+
+.ui-treasury-social .debtor-card-heading {
+    gap: 11px;
+    border-color: var(--ac-border);
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .debtor-card-heading strong,
+.ui-treasury-social .debt-description strong,
+.ui-treasury-social .debt-balance,
+.ui-treasury-social .payment-account-copy strong {
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .debtor-card-heading small,
+.ui-treasury-social .debt-description small,
+.ui-treasury-social .payment-account-copy small {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .debtor-account-row,
+.ui-treasury-social .payment-account-row,
+.ui-treasury-social .debtor-card-footer {
+    border-color: var(--ac-border);
+}
+
+.ui-treasury-social .payment-account-row,
+.ui-treasury-social .debtor-card-footer {
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .payment-total-bar {
+    border-color: var(--ac-border);
+    border-radius: 12px;
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .payment-total-bar span,
+.ui-treasury-social .payment-total-bar strong,
+.ui-treasury-social .debt-balance {
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .payment-total-bar strong,
+.ui-treasury-social .debt-balance {
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .billing-document-card {
+    padding: 16px;
+    border-radius: 13px;
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .billing-exempt-note {
+    color: var(--ac-text-muted);
+    font-size: .78rem;
+}
+
+.ui-treasury-social .treasury-filters {
+    gap: 12px;
+    padding: 17px 19px;
+}
+
+.ui-treasury-social .treasury-filters .form-field {
+    min-width: 150px;
+    gap: 6px;
+}
+
+.ui-treasury-social .treasury-filters .form-field > span {
+    color: var(--ac-text-muted);
+    font-size: .78rem;
+    font-weight: 650;
+}
+
+.ui-treasury-social .treasury-tabs {
+    gap: 5px;
+    padding-inline: 16px;
+    border-color: var(--ac-border);
+}
+
+.ui-treasury-social .treasury-tabs .nav-link {
+    gap: 5px;
+    padding: 12px 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--ac-text-muted);
+    background: transparent;
+    font-size: .8125rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .treasury-tabs .nav-link.active {
+    border-bottom-color: var(--ac-accent);
+    color: var(--ac-accent);
+    background: transparent;
+}
+
+.ui-treasury-social .treasury-tabs .nav-link > span {
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .treasury-tab-content {
+    padding: 12px 14px 16px;
+}
+
+.ui-treasury-social .treasury-tab-content .table-responsive {
+    min-height: 120px;
+}
+
+.ui-treasury-social .treasury-expense-action {
+    align-items: flex-end;
+}
+
+.ui-treasury-social .treasury-expense-action .form-text {
+    max-width: 320px;
+    text-align: right;
+}
+
+.ui-ts-agenda .agenda-workspace,
+.ui-ts-communications .social-feed-shell {
+    gap: 17px;
+}
+
+.ui-treasury-social .social-filter-bar {
+    grid-template-columns: repeat(5, minmax(125px, 1fr)) auto;
+    gap: 11px;
+    padding: 16px;
+}
+
+.ui-ts-agenda .agenda-filter-bar {
+    grid-template-columns: 1fr 1.35fr 1.1fr auto;
+}
+
+.ui-treasury-social .social-filter-bar .form-field > span {
+    color: var(--ac-text-muted);
+    font-size: .78rem;
+    font-weight: 650;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+.ui-treasury-social .social-filter-actions {
+    gap: 8px;
+}
+
+.ui-treasury-social .social-filter-actions .btn {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: .8125rem;
+}
+
+.ui-treasury-social .social-feed-list,
+.ui-treasury-social .agenda-feed-list {
+    max-width: 1040px;
+    gap: 13px;
+}
+
+.ui-treasury-social .social-post-card,
+.ui-treasury-social .agenda-event-card {
+    padding: 20px 22px;
+    border-radius: 15px;
+    box-shadow: none;
+}
+
+.ui-treasury-social .social-post-card.is-pinned {
+    border-color: color-mix(in srgb, var(--ac-accent) 35%, var(--ac-border));
+}
+
+.ui-treasury-social .social-post-card.is-pinned::before {
+    background: var(--ac-accent);
+}
+
+.ui-treasury-social .social-post-mark,
+.ui-treasury-social .chat-contact-avatar {
+    border: 1px solid var(--ac-border);
+    border-radius: 50%;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .social-post-byline strong {
+    color: var(--ac-text);
+    font-size: .875rem;
+}
+
+.ui-treasury-social .social-post-byline span,
+.ui-treasury-social .social-post-content,
+.ui-treasury-social .agenda-event-body > p {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .social-post-byline span,
+.ui-treasury-social .agenda-event-meta,
+.ui-treasury-social .agenda-event-footer,
+.ui-treasury-social .signature-status {
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .social-post-segment {
+    max-width: 100%;
+    margin: 14px 0 9px;
+    white-space: normal;
+}
+
+.ui-treasury-social .social-post-card h2 {
+    margin-bottom: 9px;
+    font-size: 1.22rem;
+    letter-spacing: -.025em;
+}
+
+.ui-treasury-social .social-post-content {
+    font-size: .9rem;
+    line-height: 1.7;
+}
+
+.ui-treasury-social .social-post-footer,
+.ui-treasury-social .agenda-event-footer {
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .agenda-event-card {
+    grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.ui-treasury-social .agenda-event-icon {
+    width: 38px;
+    height: 38px;
+    border: 1px solid color-mix(in srgb, var(--ac-accent) 18%, var(--ac-border));
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .agenda-event-meta {
+    color: var(--ac-text-muted);
+    font-size: .8rem;
+}
+
+.ui-treasury-social .agenda-event-body h2 {
+    margin-top: 9px;
+    font-size: 1rem;
+}
+
+.ui-treasury-social .agenda-event-body > p {
+    font-size: .875rem;
+}
+
+.ui-treasury-social .agenda-type-pill {
+    text-transform: none;
+}
+
+.ui-treasury-social .social-empty-state,
+.ui-treasury-social .notification-empty-state,
+.ui-treasury-social .ac-empty-state {
+    border-radius: 14px;
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .ac-empty-state__title {
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .ac-empty-state__description {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .social-segment-box {
+    border-color: var(--ac-border);
+    border-radius: 13px;
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .social-segment-box strong,
+.ui-treasury-social .social-content-editor {
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .social-segment-box small,
+.ui-treasury-social .sticker-picker small {
+    color: var(--ac-text-muted);
+}
+
+.ui-ts-chat .chat-workspace {
+    min-height: min(700px, calc(100vh - 260px));
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    border-radius: 16px;
+    box-shadow: 0 8px 25px color-mix(in srgb, var(--ac-text) 4%, transparent);
+}
+
+.ui-treasury-social .chat-inbox-panel {
+    border-color: var(--ac-border);
+    background: color-mix(in srgb, var(--ac-surface-elevated) 60%, var(--ac-surface));
+}
+
+.ui-treasury-social .chat-inbox-header h2 {
+    font-size: 1rem;
+}
+
+.ui-treasury-social .chat-conversation-count {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--ac-border);
+    border-radius: 50%;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .chat-conversation-item {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 10px;
+    color: var(--ac-text);
+}
+
+.ui-treasury-social .chat-conversation-item:hover,
+.ui-treasury-social .chat-conversation-item.is-active {
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .chat-conversation-item.is-active {
+    box-shadow: inset 3px 0 var(--ac-accent);
+}
+
+.ui-treasury-social .chat-contact-avatar {
+    width: 38px;
+    height: 38px;
+}
+
+.ui-treasury-social .chat-conversation-copy strong,
+.ui-treasury-social .chat-thread-identity strong,
+.ui-treasury-social .chat-message-meta strong {
+    color: var(--ac-text);
+    font-size: .8125rem;
+}
+
+.ui-treasury-social .chat-conversation-copy small,
+.ui-treasury-social .chat-conversation-copy > span,
+.ui-treasury-social .chat-conversation-meta,
+.ui-treasury-social .chat-thread-identity small,
+.ui-treasury-social .chat-message-meta {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .chat-conversation-meta time,
+.ui-treasury-social .chat-message-meta time {
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-treasury-social .chat-thread-panel {
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .chat-thread-header {
+    gap: 11px;
+}
+
+.ui-treasury-social .chat-thread-header .ac-badge {
+    margin-left: auto;
+}
+
+.ui-treasury-social .chat-message-list {
+    min-height: 300px;
+    max-height: 540px;
+}
+
+.ui-treasury-social.ui-ts-chat .chat-message-bubble {
+    border-color: var(--ac-border);
+    border-radius: 4px 15px 15px;
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social.ui-ts-chat .chat-message.is-own .chat-message-bubble {
+    border-color: color-mix(in srgb, var(--ac-accent) 24%, var(--ac-border));
+    border-radius: 15px 4px 15px 15px;
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .chat-message-bubble p {
+    color: var(--ac-text);
+    font-size: .875rem;
+    line-height: 1.55;
+}
+
+.ui-treasury-social .chat-composer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 10px;
+    padding: 13px 16px;
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .chat-composer textarea {
+    min-height: 44px;
+    border-radius: 12px;
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+    font-size: .875rem;
+}
+
+.ui-treasury-social .chat-composer button {
+    min-height: 42px;
+    border-radius: 11px;
+}
+
+.ui-treasury-social .chat-composer > small {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .chat-privacy-note {
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .notification-inbox-item {
+    grid-template-columns: 38px minmax(0, 1fr) 34px;
+    gap: 13px;
+    padding: 17px 20px;
+    background: var(--ac-surface);
+}
+
+.ui-treasury-social .notification-inbox-item.is-unread {
+    background: color-mix(in srgb, var(--ac-accent-soft) 55%, var(--ac-surface));
+}
+
+.ui-treasury-social .notification-inbox-icon,
+.ui-treasury-social .notification-device-icon,
+.ui-treasury-social .notification-privacy-icon {
+    border: 1px solid var(--ac-border);
+    border-radius: 50%;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .notification-inbox-copy {
+    min-width: 0;
+}
+
+.ui-treasury-social .notification-inbox-meta {
+    flex-wrap: wrap;
+    align-items: center;
+    color: var(--ac-text-muted);
+    font-size: .78rem;
+}
+
+.ui-treasury-social .notification-inbox-copy h2 {
+    margin: 7px 0 4px;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.ui-treasury-social .notification-inbox-copy p {
+    margin: 0;
+    color: var(--ac-text-muted);
+    font-size: .875rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.ui-treasury-social .notification-inbox-open {
+    border-radius: 50%;
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .notification-inbox-open:hover {
+    border-color: var(--ac-border);
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+
+.ui-treasury-social .notification-inbox-footer {
+    color: var(--ac-text-muted);
+    background: var(--ac-surface-elevated);
+}
+
+.ui-treasury-social .notification-inbox-footer a {
+    color: var(--ac-accent);
+}
+
+.ui-treasury-social .notification-preferences-grid {
+    gap: 16px;
+}
+
+.ui-treasury-social .notification-preference-card {
+    padding: 22px;
+}
+
+.ui-treasury-social .notification-preference-card p,
+.ui-treasury-social .notification-active-devices,
+.ui-treasury-social .notification-setup-note,
+.ui-treasury-social .notification-preference-card li {
+    color: var(--ac-text-muted);
+}
+
+.ui-treasury-social .notification-preference-status,
+.ui-treasury-social .notification-device-actions {
+    border-color: var(--ac-border);
+}
+
+.ui-treasury-social .notification-empty-state {
+    min-height: 220px;
+}
+
+@media (max-width: 1100px) {
+    .ui-ts-stat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ui-ts-context {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .ui-treasury-social .social-filter-bar {
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+    }
+
+    .ui-treasury-social .social-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+    .ui-treasury-social .cashbox-panel,
+    .ui-treasury-social .cashbox-closed-panel {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .ui-treasury-social .cashbox-balance,
+    .ui-treasury-social .cash-open-form,
+    .ui-treasury-social .cash-close-form {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ui-treasury-social {
+        gap: 15px;
+    }
+
+    .ui-treasury-social .ac-page-header {
+        align-items: flex-start;
+    }
+
+    .ui-treasury-social .ac-page-header__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .ui-treasury-social .ac-page-header__actions > .btn,
+    .ui-treasury-social .ac-page-header__actions > .treasury-expense-action {
+        width: 100%;
+    }
+
+    .ui-ts-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .ui-ts-stat-grid .ac-stat-card {
+        min-height: 74px;
+        gap: 9px;
+        padding: 11px;
+    }
+
+    .ui-ts-stat-grid .ac-stat-card__icon {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+    }
+
+    .ui-ts-stat-grid .ac-stat-card__value {
+        font-size: .98rem;
+    }
+
+    .ui-treasury-social .ui-ts-context {
+        grid-column: 1 / -1;
+    }
+
+    .ui-treasury-social .records-toolbar {
+        align-items: flex-start;
+        padding: 14px 15px;
+    }
+
+    .ui-treasury-social .records-table-wrap {
+        padding-inline: 8px;
+    }
+
+    .ui-treasury-social .cashbox-panel,
+    .ui-treasury-social .cashbox-closed-panel {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .ui-treasury-social .cashbox-balance,
+    .ui-treasury-social .cash-open-form,
+    .ui-treasury-social .cash-close-form {
+        grid-column: 1 / -1;
+    }
+
+    .ui-treasury-social .cash-open-form,
+    .ui-treasury-social .cash-close-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-treasury-social .cash-search-form {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 0 14px 14px;
+    }
+
+    .ui-treasury-social .cash-search-form .form-field,
+    .ui-treasury-social .cash-search-form .btn {
+        width: 100%;
+    }
+
+    .ui-treasury-social .debtor-card-heading {
+        flex-wrap: wrap;
+    }
+
+    .ui-treasury-social .debtor-guardian {
+        width: 100%;
+        margin-left: 42px;
+    }
+
+    .ui-treasury-social .debtor-account-row {
+        grid-template-columns: 18px minmax(0, 1fr) auto;
+        gap: 7px;
+    }
+
+    .ui-treasury-social .debtor-account-row .ac-badge {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .ui-treasury-social .debt-balance {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+
+    .ui-treasury-social .payment-account-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-treasury-social .billing-document-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ui-treasury-social .treasury-filters {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .ui-treasury-social .treasury-filters .form-field,
+    .ui-treasury-social .treasury-filters .btn {
+        width: 100%;
+    }
+
+    .ui-treasury-social .treasury-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .ui-treasury-social .treasury-tabs .nav-link {
+        white-space: nowrap;
+    }
+
+    .ui-treasury-social .treasury-tab-content {
+        padding: 8px 8px 12px;
+    }
+
+    .ui-treasury-social .social-filter-bar,
+    .ui-ts-agenda .agenda-filter-bar {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .ui-treasury-social .social-filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    .ui-treasury-social .agenda-event-card {
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .ui-treasury-social .agenda-event-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .ui-ts-chat .chat-workspace {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 650px;
+    }
+
+    .ui-treasury-social .chat-inbox-panel {
+        border-right: 0;
+        border-bottom: 1px solid var(--ac-border);
+    }
+
+    .ui-treasury-social .chat-conversation-list {
+        grid-auto-flow: row;
+        grid-auto-columns: auto;
+        max-height: 252px;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .ui-treasury-social .chat-conversation-item {
+        border-right: 0;
+        border-bottom: 1px solid var(--ac-border);
+    }
+
+    .ui-treasury-social .chat-message-list {
+        max-height: 400px;
+    }
+
+    .ui-treasury-social .chat-thread-header {
+        flex-wrap: wrap;
+    }
+
+    .ui-treasury-social .chat-thread-header .ac-badge {
+        margin-left: 0;
+    }
+
+    .ui-treasury-social .chat-message {
+        max-width: 92%;
+    }
+
+    .ui-treasury-social .notification-inbox-item {
+        grid-template-columns: 34px minmax(0, 1fr) 30px;
+        gap: 8px;
+        padding: 13px 12px;
+    }
+
+    .ui-treasury-social .notification-inbox-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding-inline: 13px;
+    }
+
+    .ui-treasury-social .notification-page-actions {
+        width: 100%;
+    }
+
+    .ui-treasury-social .notification-page-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .ui-treasury-social .social-filter-bar,
+    .ui-ts-agenda .agenda-filter-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ui-treasury-social .social-filter-actions {
+        justify-content: stretch;
+    }
+
+    .ui-treasury-social .social-filter-actions .btn {
+        flex: 1 1 0;
+    }
+
+    .ui-treasury-social .social-post-card {
+        padding: 16px;
+    }
+
+    .ui-treasury-social .treasury-expense-action {
+        align-items: flex-start;
+    }
+
+    .ui-treasury-social .treasury-expense-action .form-text {
+        text-align: left;
+    }
+
+    .ui-treasury-social .chat-composer {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 10px;
+    }
+
+    .ui-treasury-social .chat-composer button span {
+        display: none;
+    }
+
+    .ui-treasury-social .notification-page-actions {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-treasury-social *,
+    .ui-treasury-social *::before,
+    .ui-treasury-social *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

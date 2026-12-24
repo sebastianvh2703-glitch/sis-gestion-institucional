@@ -3,17 +3,15 @@
 @section('title', 'Chat auditado')
 
 @section('content')
-    <div class="module-heading social-heading chat-page-heading">
-        <div><div class="eyebrow"><span class="eyebrow-line"></span> SOCIAL <span class="eyebrow-dot">·</span> COMUNICACIÓN SEGURA</div><h1>Chat <span class="heading-ampersand">auditado</span></h1><p>Conversaciones vinculadas al año escolar y sus participantes autorizados.</p></div>
-        <div class="d-flex align-items-center gap-2">
-            @if(count($conversation_targets) > 0)
-                <button class="btn btn-primary app-primary-button" type="button" data-bs-toggle="modal" data-bs-target="#newChatModal">
-                    <i class="fa-solid fa-plus me-1"></i>Nueva conversación
-                </button>
-            @endif
-            <span class="chat-privacy-note"><i class="fa-solid fa-shield-halved"></i> Historial institucional</span>
-        </div>
-    </div>
+    <div class="ui-treasury-social ui-ts-chat">
+        <x-ui.page-header title="Chat auditado" description="Conversaciones vinculadas al año escolar y sus participantes autorizados." eyebrow="Social · Comunicación segura" class="social-heading chat-page-heading">
+            <x-slot:actions>
+                @if(count($conversation_targets) > 0)
+                    <button class="btn btn-primary app-primary-button" type="button" data-bs-toggle="modal" data-bs-target="#newChatModal"><i class="fa-solid fa-plus me-1"></i>Nueva conversación</button>
+                @endif
+                <span class="chat-privacy-note"><i class="fa-solid fa-shield-halved"></i> Historial institucional</span>
+            </x-slot:actions>
+        </x-ui.page-header>
 
     <section class="chat-workspace" data-chat-workspace
         data-messages-base="{{ $messagesBase }}" data-block-base="{{ $blockBase }}"
@@ -30,7 +28,7 @@
                         data-id="{{ $conversation->id }}" data-state="{{ $conversation->estado }}"
                         data-title="{{ $otherNames ?: ($conversationStudent?->nombres ?? 'Conversación') }}"
                         data-student="{{ trim(($conversationStudent?->nombres ?? '').' '.($conversationStudent?->apellido_paterno ?? '').' '.($conversationStudent?->apellido_materno ?? '')) }}">
-                        <span class="chat-contact-avatar"><i class="fa-regular fa-comments"></i></span>
+                        <span class="chat-contact-avatar rounded-circle"><i class="fa-regular fa-comments"></i></span>
                         <span class="chat-conversation-copy"><strong>{{ $otherNames ?: 'Conversación institucional' }}</strong><small>{{ $conversationStudent ? 'Estudiante: '.$conversationStudent->nombres.' '.$conversationStudent->apellido_paterno : \App\Support\SchoolLabels::value($conversation->tipo) }}</small><span>{{ \Illuminate\Support\Str::limit($conversation->ultimoMensaje?->contenido ?? 'Inicia la conversación', 64) }}</span></span>
                         <span class="chat-conversation-meta"><time>{{ $conversation->ultimo_mensaje_at?->format('H:i') }}</time><i class="chat-state-dot {{ $conversation->estado === 'activa' ? 'is-live' : 'is-closed' }}"></i></span>
                     </button>
@@ -43,9 +41,9 @@
         <section class="chat-thread-panel" aria-label="Hilo de conversación">
             @if($selected)
                 <header class="chat-thread-header" data-chat-thread-header>
-                    <span class="chat-contact-avatar"><i class="fa-regular fa-comments"></i></span>
+                    <span class="chat-contact-avatar rounded-circle"><i class="fa-regular fa-comments"></i></span>
                     <div class="chat-thread-identity"><strong data-thread-title>{{ $selected->participantes->where('user_id', '!=', auth()->id())->pluck('user.name')->filter()->join(', ') ?: 'Conversación institucional' }}</strong><small data-thread-student>{{ $selected->estudianteReferencia ? trim($selected->estudianteReferencia->nombres.' '.$selected->estudianteReferencia->apellido_paterno.' '.$selected->estudianteReferencia->apellido_materno) : \App\Support\SchoolLabels::value($selected->tipo) }}</small></div>
-                    <span class="badge rounded-pill {{ $selected->estado === 'activa' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}" data-thread-state>{{ $selected->estado === 'activa' ? 'Activa' : ($selected->estado === 'bloqueada_por_direccion' ? 'Bloqueada' : 'Archivada') }}</span>
+                    <x-ui.badge :variant="$selected->estado === 'activa' ? 'success' : 'neutral'" data-thread-state>{{ $selected->estado === 'activa' ? 'Activa' : ($selected->estado === 'bloqueada_por_direccion' ? 'Bloqueada' : 'Archivada') }}</x-ui.badge>
                     @if($can_block && $selected->estado !== 'bloqueada_por_direccion')<button class="btn btn-sm btn-outline-danger ms-auto" type="button" data-block-chat data-id="{{ $selected->id }}"><i class="fa-solid fa-lock me-1"></i>Bloquear hilo</button>@endif
                 </header>
                 <div class="chat-message-list" data-chat-messages aria-live="polite"><div class="chat-loading-state"><span class="spinner-border spinner-border-sm"></span> Cargando mensajes…</div></div>
@@ -97,7 +95,12 @@
             </div>
         </div>
     @endif
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-treasury-social.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('js/social/chat.js') }}" defer></script>
