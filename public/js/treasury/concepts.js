@@ -8,7 +8,7 @@
         if (!form || !feeForm || !window.AppCore) return;
 
         if (tableElement && window.jQuery?.fn?.DataTable) {
-            window.jQuery(tableElement).DataTable({
+            window.AppCore.initDataTable(tableElement, {
                 pageLength: 10,
                 autoWidth: false,
                 order: [[1, 'asc']],

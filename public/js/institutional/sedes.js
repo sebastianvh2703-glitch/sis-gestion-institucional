@@ -7,15 +7,14 @@
         const modalElement = document.querySelector('#sedeModal');
         if (!tableElement || !form || !modalElement || !window.jQuery?.fn?.DataTable) return;
 
-        const $table = window.jQuery(tableElement);
-        const table = $table.DataTable({
+        const table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><strong>Aún no hay sedes</strong><span>Registra una sede para organizar el servicio educativo.</span></div>',
                 zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos sedes</strong><span>Prueba con otro nombre, código local o dirección.</span></div>',
             },
             pageLength: 10,
-            lengthMenu: [5, 10, 25, 50],
+            lengthMenu: [10, 25, 50, 100],
             order: [[1, 'asc']],
             autoWidth: false,
             scrollX: true,

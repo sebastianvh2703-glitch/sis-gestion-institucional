@@ -10,7 +10,7 @@
         const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
         const filters = [...document.querySelectorAll('[data-criteria-filter]')];
         const table = window.jQuery?.fn?.DataTable
-            ? window.jQuery(tableElement).DataTable({
+            ? window.AppCore.initDataTable(tableElement, {
                 pageLength: 10,
                 order: [[0, 'asc'], [1, 'asc']],
                 autoWidth: false,

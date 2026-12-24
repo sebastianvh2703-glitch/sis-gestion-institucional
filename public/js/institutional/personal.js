@@ -107,7 +107,7 @@
 
     const initTable = () => {
         if (!window.jQuery?.fn?.DataTable || !tableElement) return;
-        table = window.jQuery(tableElement).DataTable({
+        table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-people-group" aria-hidden="true"></i><strong>Aún no hay personal registrado</strong><span>Agrega a los colaboradores para asignar roles y responsabilidades.</span></div>',

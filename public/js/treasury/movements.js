@@ -72,7 +72,8 @@
                     ? `<strong>S/ ${formatMoney(value)}</strong>` : value },
                 { data: 'usuario', render: (value) => escapeHtml(value) },
             ];
-            const table = window.jQuery(element).DataTable({
+            const table = window.AppCore.initDataTable(element, {
+                density: kind === 'expense' ? 'compact' : 'standard',
                 serverSide: true,
                 processing: true,
                 ajax: {
@@ -82,10 +83,8 @@
                     },
                 },
                 columns,
-                pageLength: 10,
                 autoWidth: false,
                 order: kind === 'receipt' ? [[0, 'desc']] : [[0, 'desc']],
-                lengthMenu: [10, 25, 50, 100],
                 language: {
                     url: document.querySelector('meta[name="datatable-language-url"]').content,
                     search: '', searchPlaceholder: 'Buscar movimiento…',

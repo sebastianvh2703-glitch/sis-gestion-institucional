@@ -9,15 +9,14 @@
         const periodForm = document.querySelector('[data-period-form]');
         if (!tableElement || !yearForm || !yearModalElement || !periodsModalElement || !periodForm || !window.jQuery?.fn?.DataTable) return;
 
-        const $table = window.jQuery(tableElement);
-        const table = $table.DataTable({
+        const table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
                 emptyTable: '<div class="dt-empty-state"><i class="fa-regular fa-calendar" aria-hidden="true"></i><strong>Aún no hay años escolares</strong><span>Crea el año para planificar períodos y matrículas.</span></div>',
                 zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos años escolares</strong><span>Cambia la búsqueda o revisa los filtros activos.</span></div>',
             },
             pageLength: 10,
-            lengthMenu: [5, 10, 25, 50],
+            lengthMenu: [10, 25, 50, 100],
             order: [[0, 'desc']],
             autoWidth: false,
             scrollX: true,

@@ -27,15 +27,16 @@
     const percent = (value) => `${numeric(value).toLocaleString('es-PE', { maximumFractionDigits: 1 })}%`;
     const rootStyle = () => window.getComputedStyle(document.documentElement);
     const themeColors = () => {
+        const tokens = window.AppCore?.getThemeTokens?.();
         const style = rootStyle();
-        const rgb = style.getPropertyValue('--app-accent-rgb').trim() || '79, 70, 229';
+        const rgb = style.getPropertyValue('--app-accent-rgb').trim() || '11, 93, 96';
         return {
-            accent: style.getPropertyValue('--app-accent').trim() || '#4f46e5',
+            accent: tokens?.accent || style.getPropertyValue('--app-accent').trim() || '#0b5d60',
             accentRgb: rgb,
-            ink: style.getPropertyValue('--bs-body-color').trim() || '#202923',
-            muted: style.getPropertyValue('--muted').trim() || '#7b837d',
-            grid: style.getPropertyValue('--bs-border-color').trim() || '#e9e8e0',
-            surface: style.getPropertyValue('--bs-body-bg').trim() || '#f5f4ef',
+            ink: tokens?.text || style.getPropertyValue('--bs-body-color').trim() || '#172b2e',
+            muted: tokens?.textMuted || style.getPropertyValue('--muted').trim() || '#51666a',
+            grid: tokens?.border || style.getPropertyValue('--bs-border-color').trim() || '#d9e3e4',
+            surface: tokens?.background || style.getPropertyValue('--bs-body-bg').trim() || '#f3f7f7',
         };
     };
 
@@ -106,7 +107,7 @@
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: document.documentElement.dataset.bsTheme === 'dark' ? '#0f172a' : '#202923',
+                    backgroundColor: document.documentElement.dataset.mode === 'dark' ? colors.surface : colors.ink,
                     titleColor: '#fff', bodyColor: '#fff', padding: 11, cornerRadius: 8,
                 },
             },
@@ -366,11 +367,11 @@
     exportButton.addEventListener('click', downloadCsv);
 
     const themeObserver = new MutationObserver((mutations) => {
-        if (mutations.some((mutation) => mutation.attributeName === 'data-bs-theme' || mutation.attributeName === 'data-palette') && latestData) {
+        if (mutations.some((mutation) => ['data-mode', 'data-bs-theme', 'data-palette'].includes(mutation.attributeName)) && latestData) {
             render(latestData);
         }
     });
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme', 'data-palette'] });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-bs-theme', 'data-palette'] });
 
     updateFilterOptions();
     load();
