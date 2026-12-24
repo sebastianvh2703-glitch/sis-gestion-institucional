@@ -96,50 +96,64 @@
         return result.isConfirmed;
     };
 
-    const themeNames = ['light', 'dark'];
-    const paletteNames = ['indigo', 'emerald', 'ocean', 'amber', 'slate'];
+    const modeNames = ['light', 'dark'];
+    const paletteNames = ['petroleo', 'azul', 'esmeralda', 'terracota', 'grafito'];
     const root = document.documentElement;
+    const paletteAliases = {
+        indigo: 'petroleo', ocean: 'azul', blue: 'azul', azul: 'azul', azulinstitucional: 'azul',
+        emerald: 'esmeralda', green: 'esmeralda', esmeralda: 'esmeralda',
+        amber: 'terracota', terracotta: 'terracota', terracota: 'terracota',
+        slate: 'grafito', graphite: 'grafito', grafito: 'grafito', oscuragrafito: 'grafito',
+        claroinstitucional: 'petroleo', petroleo: 'petroleo',
+    };
+    const cleanPreference = (value) => String(value ?? '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+    const migratedPalette = (value) => {
+        const cleaned = cleanPreference(value);
+        return paletteNames.includes(cleaned) ? cleaned : paletteAliases[cleaned];
+    };
 
     const syncAppearanceControls = () => {
-        const theme = root.dataset.bsTheme ?? 'light';
-        const palette = root.dataset.palette ?? 'indigo';
-
-        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
-            const selected = button.dataset.themeChoice === theme;
-            button.classList.toggle('is-selected', selected);
-            button.setAttribute('aria-pressed', String(selected));
-        });
+        const mode = root.dataset.mode ?? root.dataset.bsTheme ?? 'light';
+        const palette = root.dataset.palette ?? 'petroleo';
 
         document.querySelectorAll('[data-palette-choice]').forEach((button) => {
             const selected = button.dataset.paletteChoice === palette;
-            const disabled = theme === 'dark';
-            button.disabled = disabled;
             button.classList.toggle('is-selected', selected);
-            button.classList.toggle('is-disabled', disabled);
             button.setAttribute('aria-pressed', String(selected));
-            button.setAttribute('aria-disabled', String(disabled));
         });
 
-        document.querySelectorAll('[data-palette-note]').forEach((note) => {
-            note.textContent = theme === 'dark'
-                ? 'Las paletas claras se habilitan al cambiar al modo claro.'
-                : 'Las paletas de color aplican al modo claro.';
+        document.querySelectorAll('[data-mode-toggle]').forEach((button) => {
+            const isDark = mode === 'dark';
+            const icon = button.querySelector('i');
+            button.setAttribute('aria-pressed', String(isDark));
+            button.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+            button.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+            if (icon) icon.className = `fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`;
         });
+
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.content = window.getComputedStyle(root).getPropertyValue('--ac-bg').trim() || themeColor.content;
     };
 
-    const applyTheme = (theme, { persist = true } = {}) => {
-        if (!themeNames.includes(theme)) return;
-        root.dataset.bsTheme = theme;
+    const applyMode = (mode, { persist = true } = {}) => {
+        if (!modeNames.includes(mode)) return;
+        root.dataset.mode = mode;
+        root.dataset.bsTheme = mode;
 
         if (persist) {
-            try { window.localStorage.setItem('theme', theme); } catch { /* Storage puede estar deshabilitado. */ }
+            try {
+                window.localStorage.setItem('mode', mode);
+                window.localStorage.setItem('theme', mode);
+            } catch { /* Storage puede estar deshabilitado. */ }
         }
 
         syncAppearanceControls();
+        root.dispatchEvent(new CustomEvent('aulacore:appearance-change', { detail: { mode, palette: root.dataset.palette } }));
     };
 
     const applyPalette = (palette, { persist = true } = {}) => {
-        if (!paletteNames.includes(palette) || root.dataset.bsTheme === 'dark') return;
+        if (!paletteNames.includes(palette)) return;
         root.dataset.palette = palette;
 
         if (persist) {
@@ -147,27 +161,82 @@
         }
 
         syncAppearanceControls();
+        root.dispatchEvent(new CustomEvent('aulacore:appearance-change', { detail: { mode: root.dataset.mode, palette } }));
     };
 
-    window.AppCore = Object.freeze({ request, notify, confirm, applyTheme, applyPalette });
+    const initDataTable = (table, options = {}) => {
+        if (!window.jQuery?.fn?.DataTable) {
+            throw new Error('DataTables no está disponible para inicializar esta tabla.');
+        }
+
+        const compact = options.density === 'compact'
+            || table?.dataset?.tableDensity === 'compact'
+            || table?.closest?.('[data-table-density="compact"]');
+        const defaults = compact
+            ? { pageLength: 5, lengthMenu: [5, 10, 25, 50] }
+            : { pageLength: 10, lengthMenu: [10, 25, 50, 100] };
+        const settings = { ...defaults, ...options };
+        delete settings.density;
+        const afterInit = settings.initComplete;
+        settings.initComplete = function (...args) {
+            const searchInput = this.api().table().container().querySelector('.dt-search input');
+            if (searchInput && !searchInput.placeholder) searchInput.placeholder = 'Buscar…';
+            if (typeof afterInit === 'function') afterInit.apply(this, args);
+        };
+
+        return window.jQuery(table).DataTable(settings);
+    };
+
+    const getThemeTokens = () => {
+        const style = window.getComputedStyle(root);
+        return Object.freeze({
+            mode: root.dataset.mode ?? 'light',
+            palette: root.dataset.palette ?? 'petroleo',
+            background: style.getPropertyValue('--ac-bg').trim(),
+            surface: style.getPropertyValue('--ac-surface').trim(),
+            surfaceElevated: style.getPropertyValue('--ac-surface-elevated').trim(),
+            border: style.getPropertyValue('--ac-border').trim(),
+            text: style.getPropertyValue('--ac-text').trim(),
+            textMuted: style.getPropertyValue('--ac-text-muted').trim(),
+            accent: style.getPropertyValue('--ac-accent').trim(),
+            accentSoft: style.getPropertyValue('--ac-accent-soft').trim(),
+            accentHover: style.getPropertyValue('--ac-accent-hover').trim(),
+            ring: style.getPropertyValue('--ac-ring').trim(),
+            success: style.getPropertyValue('--ac-success').trim(),
+            warning: style.getPropertyValue('--ac-warning').trim(),
+            danger: style.getPropertyValue('--ac-danger').trim(),
+            info: style.getPropertyValue('--ac-info').trim(),
+        });
+    };
+
+    window.AppCore = Object.freeze({
+        request, notify, confirm, applyMode, applyTheme: applyMode, applyPalette, initDataTable, getThemeTokens,
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
         syncAppearanceControls();
-
-        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
-            button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
-        });
 
         document.querySelectorAll('[data-palette-choice]').forEach((button) => {
             button.addEventListener('click', () => applyPalette(button.dataset.paletteChoice));
         });
 
+        document.querySelectorAll('[data-mode-toggle]').forEach((button) => {
+            button.addEventListener('click', () => applyMode((root.dataset.mode ?? 'light') === 'dark' ? 'light' : 'dark'));
+        });
+
         window.addEventListener('storage', (event) => {
-            if (event.key === 'theme' && themeNames.includes(event.newValue)) {
-                applyTheme(event.newValue, { persist: false });
+            if ((event.key === 'mode' || event.key === 'theme') && event.newValue) {
+                const legacyValue = cleanPreference(event.newValue);
+                const mode = modeNames.includes(event.newValue) ? event.newValue
+                    : legacyValue.startsWith('oscuro') ? 'dark'
+                        : legacyValue.startsWith('claro') ? 'light' : null;
+                if (mode) applyMode(mode, { persist: false });
+                const oldPalette = migratedPalette(event.newValue);
+                if (oldPalette) applyPalette(oldPalette, { persist: false });
             }
-            if (event.key === 'palette' && paletteNames.includes(event.newValue) && root.dataset.bsTheme !== 'dark') {
-                applyPalette(event.newValue, { persist: false });
+            if (event.key === 'palette' && event.newValue) {
+                const palette = migratedPalette(event.newValue);
+                if (palette) applyPalette(palette, { persist: false });
             }
         });
 

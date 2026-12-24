@@ -5,13 +5,13 @@
         if (!window.AppCore) return;
         const table = document.querySelector('#saasInstitutionsTable');
         if (table && window.jQuery?.fn?.DataTable) {
-            window.jQuery(table).DataTable({
+            window.AppCore.initDataTable(table, {
                 language: {
                     url: document.querySelector('meta[name="datatable-language-url"]').content,
                     emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-school" aria-hidden="true"></i><strong>Aún no hay colegios registrados</strong><span>Usa Nuevo colegio para iniciar un onboarding institucional.</span></div>',
                     zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos instituciones</strong><span>Prueba con otro nombre comercial o RUC.</span></div>',
                 },
-                pageLength: 20,
+                pageLength: 10,
                 order: [[0, 'asc']],
                 columnDefs: [{ orderable: false, targets: -1 }],
             });

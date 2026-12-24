@@ -33,7 +33,7 @@
             regular: 'Regular', traslado_ingreso: 'Traslado de ingreso', reincorporacion: 'Reincorporación',
         };
         const table = window.jQuery?.fn?.DataTable
-            ? window.jQuery(tableElement).DataTable({
+            ? window.AppCore.initDataTable(tableElement, {
                 serverSide: true,
                 processing: true,
                 ajax: {

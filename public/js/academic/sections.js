@@ -82,10 +82,9 @@
     };
     const initTable = () => {
         if (!window.jQuery?.fn?.DataTable) return;
-        const $ = window.jQuery;
-        dataTable = $(table).DataTable({
+        dataTable = window.AppCore.initDataTable(table, {
             pageLength: 10,
-            lengthMenu: [10, 25, 50],
+            lengthMenu: [10, 25, 50, 100],
             order: [[1, 'asc'], [2, 'asc'], [0, 'asc']],
             columnDefs: [{ targets: 7, orderable: false, searchable: false }],
             language: {

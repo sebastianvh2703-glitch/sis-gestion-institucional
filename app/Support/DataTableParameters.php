@@ -26,7 +26,8 @@ final class DataTableParameters
     ): self {
         $draw = self::integer($request->input('draw'), 0, 2_147_483_647);
         $start = self::integer($request->input('start'), 0, 2_147_483_647);
-        $length = min(100, max(10, self::integer($request->input('length'), 10, 100)));
+        $requestedLength = filter_var($request->input('length'), FILTER_VALIDATE_INT);
+        $length = $requestedLength === false ? 10 : min(100, max(5, $requestedLength));
 
         $search = $request->input('search.value', '');
         $search = is_string($search) ? strip_tags($search) : '';

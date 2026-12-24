@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es" data-bs-theme="light" data-palette="indigo">
+<html lang="es" data-mode="light" data-bs-theme="light" data-palette="petroleo">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="flash-notify" content="{{ session('notify') ? '1' : '0' }}">
     <meta name="vapid-public-key" content="{{ config('webpush.vapid.public_key', '') }}">
-    <meta name="theme-color" content="#f7f8fa">
+    <meta name="theme-color" content="#f3f7f7">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,22 +14,7 @@
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/aulacore-180.png') }}">
     <title>@yield('title', 'Panel') · {{ config('app.name', 'AulaCore') }}</title>
-    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
-        (() => {
-            const root = document.documentElement;
-            const themes = ['light', 'dark'];
-            const palettes = ['indigo', 'emerald', 'ocean', 'amber', 'slate'];
-            try {
-                const theme = localStorage.getItem('theme');
-                const palette = localStorage.getItem('palette');
-                root.dataset.bsTheme = themes.includes(theme) ? theme : 'light';
-                root.dataset.palette = palettes.includes(palette) ? palette : 'indigo';
-            } catch {
-                root.dataset.bsTheme = 'light';
-                root.dataset.palette = 'indigo';
-            }
-        })();
-    </script>
+    <x-ui.theme-bootstrap />
     <link rel="stylesheet" href="{{ asset('css/font-faces.css') }}">
     <link href="{{ asset('vendor/bootstrap/5.3.9/css/bootstrap.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
@@ -297,6 +282,7 @@
 
             <div class="topbar-actions">
                 <x-appearance-menu />
+                <x-ui.mode-toggle />
                 <span class="plan-status"><span class="plan-status-dot"></span>{{ $suscripcionActiva?->plan?->nombre ?? 'Sin plan' }}</span>
                 <div class="notification-center" data-notification-center
                      data-summary-url="{{ route('notifications.summary') }}"

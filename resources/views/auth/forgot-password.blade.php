@@ -1,26 +1,11 @@
 <!doctype html>
-<html lang="es" data-bs-theme="light" data-palette="indigo">
+<html lang="es" data-mode="light" data-bs-theme="light" data-palette="petroleo">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Recuperar contraseña · {{ config('app.name', 'AulaCore') }}</title>
-    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
-        (() => {
-            const root = document.documentElement;
-            const themes = ['light', 'dark'];
-            const palettes = ['indigo', 'emerald', 'ocean', 'amber', 'slate'];
-            try {
-                const theme = localStorage.getItem('theme');
-                const palette = localStorage.getItem('palette');
-                root.dataset.bsTheme = themes.includes(theme) ? theme : 'light';
-                root.dataset.palette = palettes.includes(palette) ? palette : 'indigo';
-            } catch {
-                root.dataset.bsTheme = 'light';
-                root.dataset.palette = 'indigo';
-            }
-        })();
-    </script>
+    <x-ui.theme-bootstrap />
     <link rel="stylesheet" href="{{ asset('css/font-faces.css') }}">
     <link href="{{ asset('vendor/bootstrap/5.3.9/css/bootstrap.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
@@ -57,7 +42,7 @@
         <section class="login-panel" aria-labelledby="recovery-title">
             <div class="login-panel-top">
                 <span>PLATAFORMA INSTITUCIONAL</span>
-                <div class="login-panel-actions"><x-appearance-menu /><span class="login-secure"><i class="fa-solid fa-lock"></i> Acceso seguro</span></div>
+                <div class="login-panel-actions"><x-appearance-menu /><x-ui.mode-toggle /><span class="login-secure"><i class="fa-solid fa-lock"></i> Acceso seguro</span></div>
             </div>
             <div class="login-form-wrap">
                 <div class="login-intro">

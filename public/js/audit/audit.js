@@ -35,7 +35,7 @@
                 { data: 'id', orderable: false, searchable: false, render: (id, type) => type === 'display'
                     ? `<button class="btn btn-sm btn-light" type="button" data-audit-detail data-id="${id}"><i class="fa-regular fa-eye me-1"></i>Comparar</button>` : '' },
             ];
-            table = window.jQuery(tableElement).DataTable({
+            table = window.AppCore.initDataTable(tableElement, {
                 serverSide: true,
                 processing: true,
                 ajax: {
@@ -52,7 +52,7 @@
                     emptyTable: '<div class="dt-empty-state"><i class="fa-regular fa-clipboard" aria-hidden="true"></i><strong>Aún no hay operaciones registradas</strong><span>Los cambios sensibles aparecerán aquí con su fecha y responsable.</span></div>',
                     zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i><strong>Sin resultados para esta búsqueda</strong><span>Cambia el término o ajusta los filtros aplicados.</span></div>',
                 },
-                pageLength: 25,
+                pageLength: 10,
                 order: [[dateColumn, 'desc']],
                 lengthMenu: [10, 25, 50, 100],
                 columnDefs: [{ orderable: false, targets: -1 }],

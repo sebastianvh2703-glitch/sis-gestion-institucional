@@ -38,6 +38,8 @@ class ServerSideTablesTest extends DemoFeatureTestCase
             ->assertJsonCount(10, 'data');
         $this->dataTable('/administracion/estudiantes/datos', ['draw' => 9, 'length' => 500])
             ->assertOk()->assertJsonCount(100, 'data');
+        $this->dataTable('/administracion/estudiantes/datos', ['length' => 5])
+            ->assertOk()->assertJsonCount(5, 'data');
 
         $ordered = $this->dataTable('/administracion/estudiantes/datos', [
             'search' => ['value' => '_Ordenado'],
@@ -233,6 +235,8 @@ class ServerSideTablesTest extends DemoFeatureTestCase
             ->assertJsonPath('recordsFiltered', $expenseBaseline + 110)->assertJsonCount(10, 'data');
         $this->dataTable('/tesoreria/movimientos/datos/egresos', ['length' => 500])
             ->assertOk()->assertJsonCount(100, 'data');
+        $this->dataTable('/tesoreria/movimientos/datos/egresos', ['length' => 5])
+            ->assertOk()->assertJsonCount(5, 'data');
         $sortedExpenses = $this->dataTable('/tesoreria/movimientos/datos/egresos', [
             'search' => ['value' => 'S3_ORDERED_'],
             'order' => [['column' => 5, 'dir' => 'desc']],
