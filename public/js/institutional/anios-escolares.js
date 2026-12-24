@@ -12,8 +12,8 @@
         const table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
-                emptyTable: '<div class="dt-empty-state"><i class="fa-regular fa-calendar" aria-hidden="true"></i><strong>Aún no hay años escolares</strong><span>Crea el año para planificar períodos y matrículas.</span></div>',
-                zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos años escolares</strong><span>Cambia la búsqueda o revisa los filtros activos.</span></div>',
+                emptyTable: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span><strong class="ac-empty-state__title">Aún no hay años escolares</strong><span class="ac-empty-state__description">Crea el año para planificar períodos y matrículas.</span></div>',
+                zeroRecords: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><strong class="ac-empty-state__title">No encontramos años escolares</strong><span class="ac-empty-state__description">Cambia la búsqueda o revisa los filtros activos.</span></div>',
             },
             pageLength: 10,
             lengthMenu: [10, 25, 50, 100],
@@ -55,7 +55,8 @@
         };
         const stateLabel = (state) => ({ planificacion: 'Planificación', activo: 'Activo', cerrado: 'Cerrado' })[state] ?? state;
         const periodStateLabel = (state) => ({ pendiente: 'Pendiente', abierto: 'Abierto', cerrado: 'Cerrado' })[state] ?? state;
-        const stateClass = (state) => state === 'activo' ? 'success' : (state === 'cerrado' ? 'secondary' : 'primary');
+        const stateClass = (state) => state === 'activo' ? 'success' : (state === 'cerrado' ? 'neutral' : 'info');
+        const stateBadge = (label, variant, extraClass = '') => `<span class="ac-badge ac-badge--${variant} ${extraClass}">${label}</span>`;
 
         const renderYear = (year) => {
             const canEdit = year.estado !== 'cerrado';
@@ -72,8 +73,8 @@
                     '@data-order': year.fecha_inicio?.slice(0, 10) ?? '',
                 },
                 `<span class="table-count"><i class="fa-regular fa-calendar"></i>${Number(year.periodos_count || 0)} ${Number(year.periodos_count || 0) === 1 ? 'período' : 'períodos'}</span>`,
-                `<span class="badge ${year.permitir_notas_extemporaneas ? 'text-bg-warning-subtle' : 'text-bg-secondary-subtle'}">${year.permitir_notas_extemporaneas ? 'Permitida' : 'No permitida'}</span>`,
-                `<span class="badge year-state-badge text-bg-${stateClass(year.estado)}-subtle">${stateLabel(year.estado)}</span>`,
+                stateBadge(year.permitir_notas_extemporaneas ? 'Permitida' : 'No permitida', year.permitir_notas_extemporaneas ? 'warning' : 'neutral'),
+                stateBadge(stateLabel(year.estado), stateClass(year.estado), 'year-state-badge'),
                 `<div class="table-row-actions year-row-actions"><button class="table-action-button" type="button" data-year-periods="${Number(year.id)}" data-year-name="${escapeHtml(year.nombre)}" title="Gestionar períodos" aria-label="Gestionar períodos de ${escapeHtml(year.nombre)}"><i class="fa-regular fa-calendar-days"></i></button><button class="table-action-button" type="button" data-year-edit="${Number(year.id)}" ${canEdit ? '' : 'disabled'} title="Editar" aria-label="Editar ${escapeHtml(year.nombre)}"><i class="fa-regular fa-pen-to-square"></i></button>${activate}${close}</div>`,
             ];
         };
@@ -159,7 +160,7 @@
             }
 
             if (periods.length === 0) {
-                periodBody.innerHTML = '<tr><td colspan="6" class="table-empty-cell"><i class="fa-regular fa-calendar"></i><strong>Aún no hay períodos</strong><span>Genera una distribución automática o agrega uno manualmente.</span></td></tr>';
+                periodBody.innerHTML = '<tr><td colspan="6" class="p-0"><section class="ac-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span><h2 class="ac-empty-state__title">Aún no hay períodos</h2><p class="ac-empty-state__description">Genera una distribución automática o agrega uno manualmente.</p></section></td></tr>';
                 return;
             }
 
@@ -173,7 +174,8 @@
                         : '');
                 const editButton = `<button class="table-action-button" type="button" data-period-edit="${Number(period.id)}" ${canEdit ? '' : 'disabled'} title="Editar período" aria-label="Editar ${escapeHtml(period.nombre)}"><i class="fa-regular fa-pen-to-square"></i></button>`;
                 const closedAt = period.fecha_cierre_notas ? dateLabel(period.fecha_cierre_notas) : 'Sin cierre';
-                return `<tr><td><div class="table-primary-copy">${escapeHtml(period.nombre)}</div><div class="table-secondary-copy">Orden ${Number(period.numero_orden)}</div></td><td><span class="badge text-bg-light">${escapeHtml(period.tipo_periodo.charAt(0).toUpperCase() + period.tipo_periodo.slice(1))}</span></td><td>${dateLabel(period.fecha_inicio)} <span class="date-range-separator">—</span> ${dateLabel(period.fecha_fin)}</td><td><span class="table-secondary-copy">${closedAt}</span></td><td><span class="badge text-bg-${stateTone}-subtle">${periodStateLabel(period.estado)}</span></td><td class="text-end"><div class="table-row-actions">${editButton}${periodActions}</div></td></tr>`;
+                const typeLabel = escapeHtml(period.tipo_periodo.charAt(0).toUpperCase() + period.tipo_periodo.slice(1));
+                return `<tr><td><div class="table-primary-copy">${escapeHtml(period.nombre)}</div><div class="table-secondary-copy">Orden ${Number(period.numero_orden)}</div></td><td>${stateBadge(typeLabel, 'neutral')}</td><td><span class="tabular-nums">${dateLabel(period.fecha_inicio)}</span> <span class="date-range-separator">—</span> <span class="tabular-nums">${dateLabel(period.fecha_fin)}</span></td><td><span class="table-secondary-copy tabular-nums">${closedAt}</span></td><td>${stateBadge(periodStateLabel(period.estado), stateTone === 'success' ? 'success' : (stateTone === 'secondary' ? 'neutral' : 'info'))}</td><td class="text-end"><div class="table-row-actions">${editButton}${periodActions}</div></td></tr>`;
             }).join('');
         };
 

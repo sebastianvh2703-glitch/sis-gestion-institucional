@@ -10,8 +10,8 @@
         const table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
-                emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><strong>Aún no hay sedes</strong><span>Registra una sede para organizar el servicio educativo.</span></div>',
-                zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos sedes</strong><span>Prueba con otro nombre, código local o dirección.</span></div>',
+                emptyTable: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><strong class="ac-empty-state__title">Aún no hay sedes</strong><span class="ac-empty-state__description">Registra una sede para organizar el servicio educativo.</span></div>',
+                zeroRecords: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><strong class="ac-empty-state__title">No encontramos sedes</strong><span class="ac-empty-state__description">Prueba con otro nombre, código local o dirección.</span></div>',
             },
             pageLength: 10,
             lengthMenu: [10, 25, 50, 100],
@@ -36,14 +36,14 @@
             return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         };
 
-        const badge = (text, kind, icon = '') => `<span class="badge text-bg-${kind}-subtle">${icon ? `<i class="fa-solid ${icon}"></i> ` : ''}${text}</span>`;
+        const badge = (text, kind) => `<span class="ac-badge ac-badge--${kind}">${text}</span>`;
         const renderSede = (sede) => {
-            const status = sede.activo ? badge('Activa', 'success') : badge('Inactiva', 'secondary');
-            const main = sede.es_principal ? badge('Principal', 'primary', 'fa-star') : '';
+            const status = sede.activo ? badge('Activa', 'success') : badge('Inactiva', 'neutral');
+            const main = sede.es_principal ? badge('Principal', 'info') : '';
             const row = [
-                `<span class="table-code">${escapeHtml(sede.codigo_local || '—')}</span>`,
+                `<span class="table-code tabular-nums">${escapeHtml(sede.codigo_local || '—')}</span>`,
                 `<div class="table-primary-copy">${escapeHtml(sede.nombre)}</div><div class="table-secondary-copy">${escapeHtml(sede.institucion?.nombre_comercial || 'Institución activa')}</div>`,
-                `<div class="table-location-copy">${escapeHtml(sede.direccion || 'Dirección no registrada')}</div><div class="table-secondary-copy">${escapeHtml(sede.ubigeo || 'UBIGEO pendiente')} · ${escapeHtml(sede.telefono || 'Sin teléfono')}</div><div class="table-secondary-copy">Boleta ${escapeHtml(sede.serie_boleta)} · Factura ${escapeHtml(sede.serie_factura)}</div>`,
+                `<div class="table-location-copy">${escapeHtml(sede.direccion || 'Dirección no registrada')}</div><div class="table-secondary-copy"><span class="tabular-nums">${escapeHtml(sede.ubigeo || 'UBIGEO pendiente')}</span> · <span class="tabular-nums">${escapeHtml(sede.telefono || 'Sin teléfono')}</span></div><div class="sunat-series-grid"><span>Boleta <strong class="tabular-nums">${escapeHtml(sede.serie_boleta)}</strong></span><span>Factura <strong class="tabular-nums">${escapeHtml(sede.serie_factura)}</strong></span><span>NC boleta <strong class="tabular-nums">${escapeHtml(sede.serie_nota_credito_boleta)}</strong></span><span>NC factura <strong class="tabular-nums">${escapeHtml(sede.serie_nota_credito_factura)}</strong></span></div>`,
                 `<div class="table-badge-stack">${main}${status}</div>`,
                 `<span class="table-count"><i class="fa-solid fa-users"></i>${Number(sede.personal_count || 0)}</span>`,
                 `<div class="table-row-actions"><button class="table-action-button" type="button" data-sede-edit="${Number(sede.id)}" aria-label="Editar ${escapeHtml(sede.nombre)}" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-sede-delete="${Number(sede.id)}" data-sede-name="${escapeHtml(sede.nombre)}" ${sede.es_principal ? 'disabled title="La sede principal no se puede archivar"' : 'title="Archivar sede"'} aria-label="Archivar ${escapeHtml(sede.nombre)}"><i class="fa-regular fa-trash-can"></i></button></div>`,
@@ -88,7 +88,7 @@
         const updateStats = () => {
             const rows = table.rows({ search: 'none' }).nodes().toArray();
             const used = rows.length;
-            const activeCount = rows.filter((row) => [...row.querySelectorAll('.badge')]
+            const activeCount = rows.filter((row) => [...row.querySelectorAll('.ac-badge')]
                 .some((item) => item.textContent.trim() === 'Activa')).length;
             const usedElement = document.querySelector('[data-sede-used-count]');
             const activeElement = document.querySelector('[data-sede-active-count]');
@@ -103,7 +103,7 @@
                 if (hint) hint.lastChild.textContent = ` ${remaining === 1 ? 'sede disponible' : 'sedes disponibles'}.`;
             }
             if (principalElement) {
-                const row = rows.find((item) => [...item.querySelectorAll('.badge')]
+                const row = rows.find((item) => [...item.querySelectorAll('.ac-badge')]
                     .some((badgeElement) => badgeElement.textContent.trim() === 'Principal'));
                 principalElement.textContent = row?.querySelector('.table-primary-copy')?.textContent ?? 'Sin asignar';
             }
@@ -152,7 +152,7 @@
 
                 const status = document.createElement('div');
                 status.innerHTML = row[3];
-                status.querySelector('.fa-star')?.closest('.badge')?.remove();
+                [...status.querySelectorAll('.ac-badge')].find((item) => item.textContent.trim() === 'Principal')?.remove();
                 row[3] = status.innerHTML;
                 const deleteButton = actions.querySelector('[data-sede-delete]');
                 if (deleteButton) {

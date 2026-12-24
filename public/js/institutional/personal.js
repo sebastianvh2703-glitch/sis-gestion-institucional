@@ -66,20 +66,23 @@
     };
 
     const roleLabel = (record) => titleCase(record.user?.role?.name ?? '');
-    const stateBadge = (state) => `<span class="badge staff-state-badge state-${escapeHtml(state)}">${escapeHtml(titleCase(state))}</span>`;
+    const stateBadge = (state) => {
+        const variant = state === 'activo' ? 'success' : (state === 'licencia' ? 'warning' : 'neutral');
+        return `<span class="ac-badge ac-badge--${variant} staff-state-badge state-${escapeHtml(state)}">${escapeHtml(titleCase(state))}</span>`;
+    };
 
     const cellsFor = (record) => {
         const user = record.user ?? {};
         const firsts = `${user.nombres ?? ''}`.trim().split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase();
         return [
             {
-                display: `<span class="table-code">${escapeHtml(record.codigo_empleado)}</span>`,
+                display: `<span class="table-code tabular-nums">${escapeHtml(record.codigo_empleado)}</span>`,
                 '@data-order': record.codigo_empleado ?? '',
             },
-            `<div class="personal-identity"><span class="personal-avatar">${escapeHtml(firsts || '?')}</span><div><div class="table-primary-copy">${escapeHtml(user.name)}</div><div class="table-secondary-copy">${escapeHtml(user.email)} · ${escapeHtml(user.tipo_documento)} ${escapeHtml(user.numero_documento)}</div></div></div>`,
+            `<div class="personal-identity"><span class="personal-avatar rounded-circle">${escapeHtml(firsts || '?')}</span><div><div class="table-primary-copy">${escapeHtml(user.name)}</div><div class="table-secondary-copy">${escapeHtml(user.email)} · ${escapeHtml(user.tipo_documento)} <span class="tabular-nums">${escapeHtml(user.numero_documento)}</span></div></div></div>`,
             escapeHtml(record.sede?.nombre ?? ''),
-            `<span class="role-label">${escapeHtml(roleLabel(record) || 'Sin rol')}</span>`,
-            `<div class="table-primary-copy">${escapeHtml(record.cargo)}</div><div class="table-secondary-copy">${escapeHtml(titleCase(record.tipo_contrato))}</div>`,
+            `<span class="ac-badge ac-badge--info">${escapeHtml(roleLabel(record) || 'Sin rol')}</span>`,
+            `<span class="ac-badge ac-badge--neutral">${escapeHtml(record.cargo)}</span><div class="table-secondary-copy">${escapeHtml(titleCase(record.tipo_contrato))}</div>`,
             stateBadge(record.estado_laboral),
             `<div class="table-row-actions"><button class="table-action-button" type="button" data-personal-training="${Number(record.id)}" aria-label="Capacitaciones" title="Capacitaciones"><i class="fa-solid fa-award"></i></button><button class="table-action-button" type="button" data-personal-edit="${Number(record.id)}" aria-label="Editar" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-personal-delete="${Number(record.id)}" data-personal-name="${escapeHtml(user.name)}" ${Number(user.id) === Number(root.dataset.currentUserId) ? 'disabled title="No puedes archivar tu propia cuenta"' : 'title="Archivar"'} aria-label="Archivar"><i class="fa-regular fa-trash-can"></i></button></div>`,
         ];
@@ -110,8 +113,8 @@
         table = window.AppCore.initDataTable(tableElement, {
             language: {
                 url: document.querySelector('meta[name="datatable-language-url"]').content,
-                emptyTable: '<div class="dt-empty-state"><i class="fa-solid fa-people-group" aria-hidden="true"></i><strong>Aún no hay personal registrado</strong><span>Agrega a los colaboradores para asignar roles y responsabilidades.</span></div>',
-                zeroRecords: '<div class="dt-empty-state"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong>No encontramos colaboradores</strong><span>Prueba otro nombre, sede, rol o estado laboral.</span></div>',
+                emptyTable: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span><strong class="ac-empty-state__title">Aún no hay personal registrado</strong><span class="ac-empty-state__description">Agrega colaboradores para asignar roles y responsabilidades.</span></div>',
+                zeroRecords: '<div class="ac-empty-state dt-empty-state" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><strong class="ac-empty-state__title">No encontramos colaboradores</strong><span class="ac-empty-state__description">Prueba otro nombre, sede, rol o estado laboral.</span></div>',
             },
             pageLength: 10,
             order: [[0, 'asc']],
@@ -199,7 +202,7 @@
         }
     };
 
-    const trainingItem = (item, personalId) => `<article class="training-item"><span class="training-item-icon"><i class="fa-solid fa-certificate"></i></span><div class="training-item-copy"><strong>${escapeHtml(item.titulo)}</strong><small>${escapeHtml(item.institucion_emisora || 'Institución emisora no indicada')} · ${item.horas_lectivas ? `${Number(item.horas_lectivas)} horas` : 'Horas no indicadas'} · ${escapeHtml(item.fecha_obtencion || 'Fecha no indicada')}</small></div><div class="training-item-actions">${item.certificado_url ? `<a class="table-action-button" href="${escapeHtml(item.certificado_url)}" target="_blank" rel="noopener" aria-label="Abrir certificado" title="Abrir certificado"><i class="fa-regular fa-file-lines"></i></a>` : ''}<button class="table-action-button action-danger" type="button" data-training-delete="${Number(item.id)}" data-training-person="${Number(personalId)}" aria-label="Eliminar capacitación" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></div></article>`;
+    const trainingItem = (item, personalId) => `<article class="training-item"><span class="training-item-icon rounded-circle"><i class="fa-solid fa-certificate"></i></span><div class="training-item-copy"><strong>${escapeHtml(item.titulo)}</strong><small>${escapeHtml(item.institucion_emisora || 'Institución emisora no indicada')} · <span class="tabular-nums">${item.horas_lectivas ? `${Number(item.horas_lectivas)} horas` : 'Horas no indicadas'}</span> · <span class="tabular-nums">${escapeHtml(item.fecha_obtencion || 'Fecha no indicada')}</span></small></div><div class="training-item-actions">${item.certificado_url ? `<a class="table-action-button" href="${escapeHtml(item.certificado_url)}" target="_blank" rel="noopener" aria-label="Abrir certificado" title="Abrir certificado"><i class="fa-regular fa-file-lines"></i></a>` : ''}<button class="table-action-button action-danger" type="button" data-training-delete="${Number(item.id)}" data-training-person="${Number(personalId)}" aria-label="Eliminar capacitación" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></div></article>`;
 
     const loadTraining = async (personalId) => {
         const list = document.querySelector('[data-training-list]');
@@ -209,7 +212,7 @@
             const items = response.data.items ?? [];
             list.innerHTML = items.length
                 ? items.map((item) => trainingItem(item, personalId)).join('')
-                : '<div class="training-empty"><i class="fa-regular fa-folder-open"></i><span>Aún no hay capacitaciones registradas.</span></div>';
+                : '<div class="ac-empty-state training-empty" role="status"><span class="ac-empty-state__icon" aria-hidden="true"><i class="fa-regular fa-folder-open"></i></span><strong class="ac-empty-state__title">Sin capacitaciones</strong><span class="ac-empty-state__description">Agrega cursos y certificaciones para completar el historial profesional.</span></div>';
         } catch (error) {
             list.innerHTML = '<div class="training-empty is-error"><i class="fa-solid fa-triangle-exclamation"></i><span>No se pudo cargar el historial.</span></div>';
             window.AppCore.notify('error', 'Error al cargar capacitaciones', error.message);
