@@ -26,6 +26,8 @@ class AcademicSectionService
             'sections' => Seccion::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)
                 ->forAnioEscolar((int) $schoolYear->id)
                 ->with(['grado.nivel', 'tutor.user', 'asignaciones.malla.area'])
+                ->withCount(['matriculas as matriculas_ocupadas_count' => fn ($query) => $query
+                    ->whereIn('estado', ['pre_matriculado', 'matriculado'])])
                 ->orderBy('grado_id')->orderBy('nombre')->get(),
             'levels' => $sede->nivelesEducativos()->where('activo', true)->with('grados')->get(),
             'grades' => Grado::query()->forInstitution((int) $institution->id)->forSede((int) $sede->id)

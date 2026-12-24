@@ -3,14 +3,10 @@
 @section('title', 'Asistencia diaria')
 
 @section('content')
-    <div class="module-heading">
-        <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> ACADÉMICA <span class="eyebrow-dot">·</span> AÑO {{ $current_year }}</div>
-            <h1>Asistencia <span class="heading-ampersand">diaria</span></h1>
-            <p>Un registro claro, rápido y trazable para cada sección del colegio.</p>
-        </div>
-        <span class="attendance-plan-stamp"><i class="fa-solid fa-shield-halved"></i> Módulo incluido en {{ $suscripcionActiva?->plan?->nombre ?? 'tu plan' }}</span>
-    </div>
+    <div class="ui-academic ui-attendance-screen">
+    <x-ui.page-header title="Asistencia diaria" :description="'Un registro claro, rápido y trazable para cada sección del colegio · año '.$current_year.'.'" eyebrow="Académica · Pase de lista">
+        <x-slot:actions><span class="attendance-plan-stamp"><i class="fa-solid fa-shield-halved"></i> Módulo incluido en {{ $suscripcionActiva?->plan?->nombre ?? 'tu plan' }}</span></x-slot:actions>
+    </x-ui.page-header>
 
     <section class="attendance-workspace" data-attendance-workspace data-general-attendance="{{ $can_general_attendance ? 'true' : 'false' }}" data-assignments-url="{{ $assignmentsUrl }}" data-roster-url="{{ $rosterUrl }}" data-save-url="{{ $saveUrl }}">
         <div class="attendance-context-panel">
@@ -27,13 +23,25 @@
         <section class="attendance-list-panel" data-attendance-panel hidden>
             <header class="attendance-list-heading"><div><span class="section-kicker">LISTA DEL DÍA</span><h2 data-attendance-title></h2><p data-attendance-subtitle></p></div><div class="attendance-list-actions"><span class="attendance-count" data-attendance-count></span><button type="button" class="btn btn-outline-success btn-sm" data-mark-all><i class="fa-solid fa-check-double me-1"></i>Marcar todos presentes</button></div></header>
             <div class="attendance-legend"><span><i class="legend-present"></i>Presente</span><span><i class="legend-late"></i>Tardanza</span><span><i class="legend-absent"></i>Falta</span><span><i class="legend-justified"></i>Justificada</span></div>
+            <div class="attendance-live-summary" data-attendance-summary aria-live="polite">
+                <span>Presente <strong class="tabular-nums" data-attendance-present>0</strong></span>
+                <span>Tardanza <strong class="tabular-nums" data-attendance-late>0</strong></span>
+                <span>Falta <strong class="tabular-nums" data-attendance-absent>0</strong></span>
+                <span>Justificada <strong class="tabular-nums" data-attendance-justified>0</strong></span>
+                <span>Sin marcar <strong class="tabular-nums" data-attendance-unmarked>0</strong></span>
+            </div>
             <div class="attendance-student-list" data-attendance-students></div>
             <footer class="attendance-footer"><span><i class="fa-solid fa-clock-rotate-left"></i> Cada guardado conserva usuario y fecha de actualización.</span><button type="button" class="btn btn-primary app-primary-button" data-attendance-save disabled><i class="fa-solid fa-cloud-arrow-up me-2"></i>Guardar asistencia</button></footer>
         </section>
 
-        <div class="grade-empty-state attendance-empty" data-attendance-empty><span class="grade-empty-art attendance-empty-art"><i class="fa-regular fa-calendar-check"></i><i class="fa-solid fa-check"></i></span><span class="section-kicker">PASE DE LISTA PREPARADO</span><h2>Elige fecha y sección</h2><p>Marca cada estado con un toque y guarda el registro diario de asistencia.</p></div>
+        <x-ui.empty-state title="Elige fecha y sección" description="Marca cada estado con un toque y guarda el registro diario de asistencia." icon="fa-regular fa-calendar-check" class="grade-empty-state attendance-empty" data-attendance-empty />
     </section>
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('js/evaluation/attendance.js') }}" defer></script>

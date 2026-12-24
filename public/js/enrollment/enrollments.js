@@ -49,7 +49,7 @@
                     { data: null, render: (_value, type, row) => {
                         if (type !== 'display') return row.estudiante;
                         const debt = Number(row.cuotas_impagas_count) > 0;
-                        return `<div class="person-cell"><span class="person-avatar person-avatar-blue">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.estudiante)}</strong><small>${escapeHtml(row.tipo_documento)} ${escapeHtml(row.numero_documento)} · ${escapeHtml(row.codigo)}</small><span class="badge rounded-pill ${debt ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success'} mt-1">${debt ? 'Con deuda' : 'Al día'}</span></span></div>`;
+                        return `<div class="person-cell"><span class="person-avatar person-avatar-blue rounded-circle">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.estudiante)}</strong><small>${escapeHtml(row.tipo_documento)} <span class="tabular-nums">${escapeHtml(row.numero_documento)}</span> · <span class="tabular-nums">${escapeHtml(row.codigo)}</span></small><span class="ac-badge ac-badge--${debt ? 'warning' : 'success'} mt-1">${debt ? 'Con deuda' : 'Al día'}</span></span></div>`;
                     } },
                     { data: null, render: (_value, type, row) => type === 'display'
                         ? `<span class="cell-primary">${escapeHtml(row.nivel ?? '—')}</span><small class="cell-muted">${escapeHtml(row.grado ?? 'Sin grado')}</small>`
@@ -57,15 +57,15 @@
                     { data: null, render: (_value, type, row) => {
                         if (type !== 'display') return row.seccion ?? '';
                         const percent = row.aforo ? Math.min(100, Math.round(row.ocupadas / row.aforo * 100)) : 0;
-                        return `<div class="occupancy-cell"><div><strong>${escapeHtml(row.seccion ?? 'Sin sección')}</strong><span>${escapeHtml(row.ocupadas)} / ${escapeHtml(row.aforo)}</span></div><div class="occupancy-track"><span style="width: ${percent}%"></span></div></div>`;
+                        return `<div class="occupancy-cell"><div><strong>${escapeHtml(row.seccion ?? 'Sin sección')}</strong><span class="tabular-nums">${escapeHtml(row.ocupadas)} / ${escapeHtml(row.aforo)} · ${Math.max(0, Number(row.aforo) - Number(row.ocupadas))} vacantes</span></div><div class="occupancy-track"><span style="width: ${percent}%"></span></div></div>`;
                     } },
                     { data: 'fecha_matricula', render: (value, type, row) => {
                         if (type !== 'display') return value ?? '';
                         const date = value ? value.split('-').reverse().join('/') : '—';
-                        return `<span class="cell-primary">${escapeHtml(date)}</span><small class="cell-muted">${escapeHtml(enrollmentTypes[row.tipo_matricula] ?? row.tipo_matricula)}</small>`;
+                        return `<span class="cell-primary tabular-nums">${escapeHtml(date)}</span><small class="cell-muted">${escapeHtml(enrollmentTypes[row.tipo_matricula] ?? row.tipo_matricula)}</small>`;
                     } },
                     { data: 'estado', render: (value, type) => type === 'display'
-                        ? `<span class="status-badge status-${escapeHtml(value)}"><i class="fa-solid fa-circle"></i>${escapeHtml(enrollmentStates[value] ?? value)}</span>` : value },
+                        ? `<span class="ac-badge ac-badge--${value === 'matriculado' ? 'success' : value === 'pre_matriculado' ? 'warning' : 'neutral'}">${escapeHtml(enrollmentStates[value] ?? value)}</span>` : value },
                     { data: 'movimientos_count', render: (value, type) => type === 'display'
                         ? `<span class="movement-count"><i class="fa-solid fa-arrow-right-arrow-left"></i>${escapeHtml(value)}</span>` : value },
                     { data: null, orderable: false, searchable: false, render: (_value, type, row) => {

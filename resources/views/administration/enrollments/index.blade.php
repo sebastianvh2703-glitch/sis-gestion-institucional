@@ -4,9 +4,11 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
 @endpush
 
 @section('content')
+    <div class="ui-academic ui-enrollment-screen">
     @php
         $availableSeats = (int) $sections->sum(fn ($section) => max(0, (int) $section->aforo_maximo - (int) $section->matriculas_ocupadas_count));
         $quotaReached = $student_limit !== null && $students_used >= $student_limit;
@@ -16,22 +18,19 @@
                 ? 'Todas las secciones activas alcanzaron su aforo. Amplía un aforo o habilita una vacante antes de matricular.'
                 : ($quotaReached ? 'Se alcanzó el límite de estudiantes del plan. Cambia de plan o ajusta el límite contratado.' : null));
     @endphp
-    <div class="module-heading">
-        <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATIVA <span class="eyebrow-dot">·</span> {{ $anio_escolar?->anio ?? 'AÑO ESCOLAR' }}</div>
-            <h1>Control de <span class="heading-ampersand">matrículas</span></h1>
-            <p>Vacantes, cambios de sección y trazabilidad en un solo espacio.</p>
-        </div>
-        <div class="enrollment-create-action text-end">
-            <button class="btn btn-primary app-primary-button" type="button" data-enrollment-create @disabled($enrollmentBlockedReason !== null) @if($enrollmentBlockedReason) aria-describedby="enrollment-create-note" title="{{ $enrollmentBlockedReason }}" @endif><i class="fa-solid fa-plus me-2"></i>Nueva matrícula</button>
-            @if($enrollmentBlockedReason)
-                <small class="d-block mt-2 text-body-secondary" id="enrollment-create-note"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>{{ $enrollmentBlockedReason }}</small>
-            @endif
-        </div>
-    </div>
+    <x-ui.page-header title="Control de matrículas" description="Vacantes, cambios de sección y trazabilidad en un solo espacio." eyebrow="Administrativa · {{ $anio_escolar?->anio ?? 'Año escolar' }}">
+        <x-slot:actions>
+            <div class="enrollment-create-action text-end">
+                <button class="btn btn-primary app-primary-button" type="button" data-enrollment-create @disabled($enrollmentBlockedReason !== null) @if($enrollmentBlockedReason) aria-describedby="enrollment-create-note" title="{{ $enrollmentBlockedReason }}" @endif><i class="fa-solid fa-plus me-2"></i>Nueva matrícula</button>
+                @if($enrollmentBlockedReason)
+                    <small class="d-block mt-2 text-body-secondary" id="enrollment-create-note"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>{{ $enrollmentBlockedReason }}</small>
+                @endif
+            </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <section class="enrollment-quota-card">
-        <div class="quota-copy"><span class="quota-icon"><i class="fa-solid fa-gauge-high"></i></span><div><span class="section-kicker">USO DEL PLAN {{ mb_strtoupper($plan_name ?? 'SIN PLAN') }}</span><h2>Cuota de estudiantes</h2><p>{{ number_format($students_used) }} estudiantes activos en {{ $anio_escolar?->nombre ?? 'el año seleccionado' }}</p></div></div>
+        <div class="quota-copy"><span class="quota-icon rounded-circle"><i class="fa-solid fa-gauge-high"></i></span><div><span class="section-kicker">USO DEL PLAN {{ mb_strtoupper($plan_name ?? 'SIN PLAN') }}</span><h2>Cuota de estudiantes</h2><p>{{ number_format($students_used) }} estudiantes activos en {{ $anio_escolar?->nombre ?? 'el año seleccionado' }}</p></div></div>
         <div class="quota-meter-wrap">
             @if($plan_name === null)<div class="quota-meter-label"><strong>Sin plan vigente</strong><span>Activa una suscripción para matricular</span></div>@elseif($student_limit === null)<div class="quota-meter-label"><strong>Sin límite configurado</strong><span>{{ number_format($students_used) }} estudiantes activos</span></div>@else<div class="quota-meter-label"><strong>{{ number_format($students_used) }} / {{ number_format($student_limit) }}</strong><span>{{ $quota_label }} ocupado</span></div>@endif
             <div class="progress quota-meter" role="progressbar" aria-label="Uso de cuota estudiantil" aria-valuenow="{{ number_format($quota_percent ?? 0, 2, '.', '') }}" aria-valuetext="{{ $quota_label ?? 'Sin límite configurado' }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{ ($quota_percent ?? 0) >= 90 ? 'quota-near-limit' : '' }}" style="width: {{ $quota_bar_width ?? 0 }}%"></div></div>
@@ -39,11 +38,11 @@
         <div class="quota-plan-stamp"><span>{{ $plan_name ?? 'Plan' }}</span><small>VIGENTE</small></div>
     </section>
 
-    <section class="module-summary-strip enrollment-summary-strip">
-        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-clipboard-check"></i></span><span><small>MATRÍCULAS ACTIVAS</small><strong>{{ number_format($active_enrollments_count) }}</strong></span></div>
-        <div><span class="summary-symbol summary-green"><i class="fa-solid fa-chair"></i></span><span><small>SECCIONES ACTIVAS</small><strong>{{ number_format($sections->count()) }}</strong></span></div>
-        <div><span class="summary-symbol summary-gold"><i class="fa-solid fa-door-open"></i></span><span><small>VACANTES DISPONIBLES</small><strong>{{ number_format($available_seats) }}</strong></span></div>
-        <div class="summary-context"><i class="fa-solid fa-location-dot"></i> {{ $sede?->nombre ?? 'Sin sede activa' }}</div>
+    <section class="ui-academic-stat-grid" aria-label="Resumen de matrículas">
+        <x-ui.stat-card label="Matrículas activas" :value="number_format($active_enrollments_count)" icon="fa-solid fa-clipboard-check" />
+        <x-ui.stat-card label="Secciones activas" :value="number_format($sections->count())" icon="fa-solid fa-chair" />
+        <x-ui.stat-card label="Vacantes disponibles" :value="number_format($available_seats)" icon="fa-solid fa-door-open" />
+        <x-ui.stat-card label="Sede activa" :value="$sede?->nombre ?? 'Sin sede activa'" icon="fa-solid fa-location-dot" />
     </section>
 
     <section class="records-panel">
@@ -56,12 +55,14 @@
                 <label><span>Estado</span><select class="form-select" data-enrollment-filter="state"><option value="">Todos</option><option value="pre_matriculado">Pre-matrícula</option><option value="matriculado">Matriculado</option><option value="retirado">Retirado</option><option value="trasladado_salida">Traslado externo</option></select></label>
             </div>
         </div>
-        <div class="table-responsive records-table-wrap">
-            <table class="table records-table align-middle" id="enrollmentsTable" data-source="{{ $dataUrl }}" data-students-source="{{ $availableStudentsUrl }}">
-                <thead><tr><th>Estudiante</th><th>Nivel / grado</th><th>Sección y aforo</th><th>Fecha</th><th>Estado</th><th>Movimientos</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody></tbody>
-            </table>
-        </div>
+        <x-ui.table-shell>
+            <div class="table-responsive records-table-wrap">
+                <table class="table records-table align-middle" id="enrollmentsTable" data-source="{{ $dataUrl }}" data-students-source="{{ $availableStudentsUrl }}">
+                    <thead><tr><th>Estudiante</th><th>Nivel / grado</th><th>Sección y aforo</th><th>Fecha</th><th>Estado</th><th>Movimientos</th><th class="text-end">Acciones</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </x-ui.table-shell>
     </section>
 
     <div class="modal fade" id="enrollmentCreateModal" tabindex="-1" aria-labelledby="enrollmentCreateTitle" aria-hidden="true">
@@ -105,6 +106,7 @@
     </div>
 
     <div class="modal fade" id="enrollmentHistoryModal" tabindex="-1" aria-labelledby="enrollmentHistoryTitle" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content record-modal"><div class="modal-header record-modal-header"><div><span class="section-kicker">BITÁCORA DE MATRÍCULA</span><h2 class="modal-title" id="enrollmentHistoryTitle">Historial de movimientos</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div><div class="modal-body"><div data-history-content class="movement-timeline"></div></div></div></div></div>
+    </div>
 @endsection
 
 @push('scripts')

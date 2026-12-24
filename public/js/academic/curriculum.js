@@ -25,6 +25,67 @@
     };
     const submitLabels = { area: 'Guardar área', competency: 'Guardar competencia', mesh: 'Guardar curso', assignment: 'Guardar asignación' };
     const edited = { area: null, competency: null, mesh: null, assignment: null };
+    const compactTableApi = (table) => window.jQuery?.fn?.DataTable?.isDataTable(table) ? window.jQuery(table).DataTable() : null;
+    const compactTableRows = (table) => {
+        const dataTable = compactTableApi(table);
+        return dataTable ? dataTable.rows().nodes().toArray() : [...table.querySelectorAll('tbody tr')];
+    };
+    const findCompactRow = (selector, tableSelector) => {
+        for (const table of root.querySelectorAll(tableSelector)) {
+            const row = compactTableRows(table).find((item) => item.matches(selector));
+            if (row) return row;
+        }
+        return null;
+    };
+    const initCompactTables = (scope = root) => {
+        if (!window.jQuery?.fn?.DataTable) return;
+        scope.querySelectorAll('.academic-mesh-table, .academic-assignment-table').forEach((table) => {
+            if (compactTableApi(table)) return;
+            window.AppCore.initDataTable(table, {
+                pageLength: 5,
+                lengthMenu: [5, 10, 25, 50],
+                autoWidth: false,
+                language: {
+                    url: document.querySelector('meta[name="datatable-language-url"]').content,
+                    search: '',
+                    searchPlaceholder: table.matches('.academic-mesh-table') ? 'Buscar grado o área…' : 'Buscar sección o docente…',
+                    lengthMenu: 'Mostrar _MENU_',
+                    info: '_START_–_END_ de _TOTAL_',
+                    emptyTable: 'Todavía no hay registros en esta categoría.',
+                    zeroRecords: 'No hay coincidencias con esta búsqueda.',
+                    paginate: { previous: 'Anterior', next: 'Siguiente' },
+                },
+                columnDefs: [{ targets: 5, orderable: false, searchable: false }],
+                dom: '<"records-datatable-top"f>rt<"records-datatable-bottom"lip>',
+            });
+        });
+    };
+    const removeCompactRow = (row) => {
+        if (!row) return;
+        const dataTable = compactTableApi(row.closest('table'));
+        if (dataTable) dataTable.row(row).remove().draw(false);
+        else row.remove();
+    };
+    const upsertCompactRow = (current, destination, html) => {
+        if (!destination) return;
+        const sourceTable = current?.closest('table');
+        const destinationTable = destination.closest('table');
+        const destinationApi = compactTableApi(destinationTable);
+        const replacement = window.jQuery?.(html)?.[0] ?? (() => {
+            const template = document.createElement('template');
+            template.innerHTML = html.trim();
+            return template.content.firstElementChild;
+        })();
+        if (current && sourceTable === destinationTable && destinationApi) {
+            destinationApi.row(current).data(replacement).draw(false);
+        } else if (current && sourceTable === destinationTable) {
+            current.outerHTML = html;
+        } else {
+            removeCompactRow(current);
+            if (destinationApi) destinationApi.row.add(replacement).draw(false);
+            else destination.insertAdjacentHTML('beforeend', html);
+        }
+    };
     const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
     })[char]);
@@ -89,8 +150,8 @@
         [
             ['area', root.querySelectorAll('[data-area-card]').length],
             ['competency', root.querySelectorAll('[data-competency-id]').length],
-            ['mesh', root.querySelectorAll('[data-mesh-row]').length],
-            ['assignment', root.querySelectorAll('[data-assignment-row]').length],
+            ['mesh', [...root.querySelectorAll('.academic-mesh-table')].reduce((count, table) => count + compactTableRows(table).filter((row) => row.matches('[data-mesh-row]')).length, 0)],
+            ['assignment', [...root.querySelectorAll('.academic-assignment-table')].reduce((count, table) => count + compactTableRows(table).filter((row) => row.matches('[data-assignment-row]')).length, 0)],
         ].forEach(([name, count]) => {
             const node = root.querySelector('[data-stat="' + name + '"]');
             if (node) node.textContent = String(count);
@@ -113,14 +174,14 @@
     const meshHtml = (mesh) => '<tr data-mesh-row="' + Number(mesh.id) + '" data-level-id="' + Number(mesh.grado?.nivel_id) + '" data-grade-id="' + Number(mesh.grado_id) + '">' +
         '<td><span class="table-primary-copy">' + escape(mesh.grado?.nombre) + '</span></td><td><span class="academic-level-pill">' + escape(mesh.area?.nombre) + '</span></td>' +
         '<td><span class="academic-hours-value">' + Number(mesh.horas_semanales) + ' h</span></td><td>' + Number(mesh.peso_area).toFixed(2) + '%</td>' +
-        '<td><span class="badge ' + (mesh.se_promedia ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle') + '">' + (mesh.se_promedia ? 'Sí' : 'No') + '</span></td>' +
+        '<td><span class="ac-badge ac-badge--' + (mesh.se_promedia ? 'success' : 'neutral') + '">' + (mesh.se_promedia ? 'Sí' : 'No') + '</span></td>' +
         '<td class="text-end"><div class="table-row-actions justify-content-end"><button class="table-action-button" type="button" data-mesh-edit="' + Number(mesh.id) + '" title="Editar curso"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-mesh-delete="' + Number(mesh.id) + '" data-mesh-name="' + escape((mesh.grado?.nombre ?? '') + ' · ' + (mesh.area?.nombre ?? '')) + '" title="Retirar curso"><i class="fa-regular fa-trash-can"></i></button></div></td></tr>';
     const formatDate = (date) => date ? date.split('-').reverse().join('/') : '';
     const assignmentHtml = (assignment) => '<tr data-assignment-row="' + Number(assignment.id) + '" data-level-id="' + Number(assignment.malla?.nivel_id) + '" data-section-id="' + Number(assignment.seccion_id) + '" data-mesh-id="' + Number(assignment.malla_curricular_id) + '">' +
         '<td><span class="table-primary-copy">' + escape(assignment.seccion?.nombre ?? '—') + '</span></td>' +
         '<td>' + escape(assignment.malla?.grado ?? '') + ' · ' + escape(assignment.malla?.area ?? '') + '</td><td>' + escape(assignment.docente?.nombre ?? 'Docente') + '</td>' +
         '<td>' + formatDate(assignment.fecha_inicio) + (assignment.fecha_fin ? ' – ' + formatDate(assignment.fecha_fin) : ' – vigente') + '</td>' +
-        '<td><span class="badge academic-assignment-role ' + (assignment.es_titular ? 'text-bg-primary-subtle' : 'text-bg-secondary-subtle') + '">' + (assignment.es_titular ? 'Titular' : 'Apoyo') + '</span></td>' +
+        '<td><span class="ac-badge academic-assignment-role ac-badge--' + (assignment.es_titular ? 'info' : 'neutral') + '">' + (assignment.es_titular ? 'Titular' : 'Apoyo') + '</span></td>' +
         '<td class="text-end"><div class="table-row-actions justify-content-end"><button class="table-action-button" type="button" data-assignment-edit="' + Number(assignment.id) + '" title="Editar asignación"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-assignment-delete="' + Number(assignment.id) + '" data-assignment-name="' + escape((assignment.malla?.grado ?? '') + ' · ' + (assignment.malla?.area ?? '')) + '" title="Retirar asignación"><i class="fa-regular fa-trash-can"></i></button></div></td></tr>';
     const selectOption = (select, value, label, attributes = {}) => {
         let option = [...select.options].find((item) => item.value === String(value));
@@ -168,6 +229,10 @@
             item.setAttribute('aria-selected', String(selected));
         });
         root.querySelectorAll('[data-curriculum-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.curriculumPanel === id));
+        const activePanel = root.querySelector(`[data-curriculum-panel="${id}"]`);
+        activePanel?.querySelectorAll('.academic-mesh-table, .academic-assignment-table').forEach((table) => {
+            compactTableApi(table)?.columns.adjust().draw(false);
+        });
     }));
     forms.mesh.elements.grado_id.addEventListener('change', syncMeshAreaOptions);
     forms.assignment.elements.seccion_id.addEventListener('change', () => syncAssignmentTargets('section'));
@@ -286,8 +351,8 @@
                 if (list && !list.querySelector('[data-competency-id]')) list.innerHTML = '<p class="academic-empty-inline" data-no-competencies><i class="fa-regular fa-lightbulb"></i><span>Aún no hay competencias cargadas.</span></p>';
                 const count = list?.closest('[data-area-card]')?.querySelector('.academic-area-title small');
                 if (count) count.textContent = list.querySelectorAll('[data-competency-id]').length + ' competencias';
-            } else if (kind === 'mesh') root.querySelector('[data-mesh-row="' + id + '"]')?.remove();
-            else root.querySelector('[data-assignment-row="' + id + '"]')?.remove();
+            } else if (kind === 'mesh') removeCompactRow(findCompactRow(`[data-mesh-row="${id}"]`, '.academic-mesh-table'));
+            else removeCompactRow(findCompactRow(`[data-assignment-row="${id}"]`, '.academic-assignment-table'));
             syncStats();
             window.AppCore.notify('success', response.title, response.message);
         } catch (error) {
@@ -353,29 +418,29 @@
         });
     });
     save('mesh', 'malla', (mesh, isNew) => {
-        const current = root.querySelector('[data-mesh-row="' + mesh.id + '"]');
+        const current = findCompactRow(`[data-mesh-row="${mesh.id}"]`, '.academic-mesh-table');
         const destination = root.querySelector('[data-mesh-body="' + mesh.grado?.nivel_id + '"]');
-        if (current && current.closest('tbody') === destination) {
-            current.outerHTML = meshHtml(mesh);
-        } else if (current) {
-            current?.remove();
-            destination?.insertAdjacentHTML('beforeend', meshHtml(mesh));
-        } else if (isNew) destination?.insertAdjacentHTML('beforeend', meshHtml(mesh));
+        if (current || isNew) upsertCompactRow(current, destination, meshHtml(mesh));
     });
     save('assignment', 'asignaciones-docentes', (assignment, isNew) => {
-        const current = root.querySelector('[data-assignment-row="' + assignment.id + '"]');
+        const current = findCompactRow(`[data-assignment-row="${assignment.id}"]`, '.academic-assignment-table');
         const destination = root.querySelector('[data-assignment-body="' + assignment.malla?.nivel_id + '"]');
         if (assignment.es_titular) {
-            root.querySelectorAll('[data-assignment-row][data-section-id="' + assignment.seccion_id + '"][data-mesh-id="' + assignment.malla_curricular_id + '"] .academic-assignment-role')
-                .forEach((badge) => { badge.className = 'badge text-bg-secondary-subtle academic-assignment-role'; badge.textContent = 'Apoyo'; });
+            root.querySelectorAll('.academic-assignment-table').forEach((table) => {
+                compactTableRows(table)
+                    .filter((row) => row.dataset.sectionId === String(assignment.seccion_id)
+                        && row.dataset.meshId === String(assignment.malla_curricular_id))
+                    .forEach((row) => {
+                        const badge = row.querySelector('.academic-assignment-role');
+                        if (!badge) return;
+                        badge.classList.replace('ac-badge--info', 'ac-badge--neutral');
+                        badge.textContent = 'Apoyo';
+                    });
+            });
         }
-        if (current && current.closest('tbody') === destination) {
-            current.outerHTML = assignmentHtml(assignment);
-        } else if (current) {
-            current?.remove();
-            destination?.insertAdjacentHTML('beforeend', assignmentHtml(assignment));
-        } else if (isNew) destination?.insertAdjacentHTML('beforeend', assignmentHtml(assignment));
+        if (current || isNew) upsertCompactRow(current, destination, assignmentHtml(assignment));
     });
 
+    initCompactTables();
     syncStats();
 })();

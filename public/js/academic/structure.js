@@ -59,7 +59,42 @@
     };
     const updateCounts = () => {
         root.querySelector('[data-level-count]').textContent = String(root.querySelectorAll('[data-level-panel]').length);
-        root.querySelector('[data-grade-count]').textContent = String(root.querySelectorAll('[data-grade-id]').length);
+        const gradeCount = [...root.querySelectorAll('.academic-grade-table')].reduce((total, table) => {
+            const dataTable = window.jQuery?.fn?.DataTable?.isDataTable(table) ? window.jQuery(table).DataTable() : null;
+            return total + (dataTable ? dataTable.rows().count() : table.querySelectorAll('[data-grade-id]').length);
+        }, 0);
+        root.querySelector('[data-grade-count]').textContent = String(gradeCount);
+    };
+
+    const initGradeTable = (table) => {
+        if (!window.jQuery?.fn?.DataTable || window.jQuery.fn.DataTable.isDataTable(table)) return;
+        window.AppCore.initDataTable(table, {
+            pageLength: 5,
+            lengthMenu: [5, 10, 25, 50],
+            order: [[0, 'asc']],
+            autoWidth: false,
+            language: {
+                url: document.querySelector('meta[name="datatable-language-url"]').content,
+                search: '',
+                searchPlaceholder: 'Buscar grado o código…',
+                lengthMenu: 'Mostrar _MENU_ grados',
+                info: '_START_–_END_ de _TOTAL_ grados',
+                infoEmpty: 'Aún no hay grados definidos',
+                emptyTable: 'Agrega grados para completar este nivel educativo.',
+                paginate: { previous: 'Anterior', next: 'Siguiente' },
+            },
+            columnDefs: [{ targets: 4, orderable: false, searchable: false }],
+            dom: '<"records-datatable-top"f>rt<"records-datatable-bottom"lip>',
+        });
+    };
+    const initGradeTables = (scope = root) => scope.querySelectorAll('.academic-grade-table').forEach(initGradeTable);
+    const destroyGradeTables = (scope) => scope.querySelectorAll('.academic-grade-table').forEach((table) => {
+        if (window.jQuery?.fn?.DataTable?.isDataTable(table)) window.jQuery(table).DataTable().destroy();
+    });
+    const gradeRowNode = (table, gradeId) => {
+        const dataTable = window.jQuery?.fn?.DataTable?.isDataTable(table) ? window.jQuery(table).DataTable() : null;
+        const rows = dataTable ? dataTable.rows().nodes().toArray() : [...table.querySelectorAll('tbody tr')];
+        return rows.find((row) => Number(row.dataset.gradeId) === Number(gradeId)) ?? null;
     };
 
     const gradeRow = (grade, levelId) => `<tr data-grade-id="${Number(grade.id)}"><td><span class="academic-order-chip">${String(grade.orden).padStart(2, '0')}</span></td><td><span class="table-code">${escape(grade.codigo_siagie)}</span></td><td><span class="table-primary-copy">${escape(grade.nombre)}</span></td><td>${Number(grade.edad_normativa)} años</td><td class="text-end"><div class="table-row-actions"><button class="table-action-button" type="button" data-grade-edit="${Number(grade.id)}" data-grade-level="${Number(levelId)}" aria-label="Editar ${escape(grade.nombre)}" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-grade-delete="${Number(grade.id)}" data-grade-level="${Number(levelId)}" data-grade-name="${escape(grade.nombre)}" aria-label="Eliminar ${escape(grade.nombre)}" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></div></td></tr>`;
@@ -69,8 +104,8 @@
     const levelPanel = (level, active = false) => {
         const icon = level.nombre === 'Inicial' ? 'fa-shapes' : (level.nombre === 'Primaria' ? 'fa-book-open' : 'fa-graduation-cap');
         const grades = level.grados ?? [];
-        const body = grades.length ? grades.map((grade) => gradeRow(grade, level.id)).join('') : '<tr><td colspan="5" class="academic-empty-cell">Todavía no hay grados definidos para este nivel.</td></tr>';
-        return `<article class="institutional-card academic-level-panel ${active ? 'is-active' : ''}" role="tabpanel" data-level-panel="${Number(level.id)}"><header class="academic-level-heading"><div class="academic-level-heading-main"><span class="academic-level-symbol"><i class="fa-solid ${icon}"></i></span><div><span class="section-kicker">NIVEL EDUCATIVO</span><h2>${escape(level.nombre)}</h2><div class="academic-level-meta"><span class="badge ${level.activo ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle'}">${level.activo ? 'Activo' : 'Inactivo'}</span><span><i class="fa-solid fa-barcode"></i> ${escape(level.codigo_modular)}</span><span><i class="fa-solid fa-chart-simple"></i> ${escape(level.tipo_calificacion[0].toUpperCase() + level.tipo_calificacion.slice(1))}</span></div></div></div><div class="table-row-actions"><button class="table-action-button" type="button" data-level-edit="${Number(level.id)}" aria-label="Editar nivel ${escape(level.nombre)}" title="Editar nivel"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-level-delete="${Number(level.id)}" data-level-name="${escape(level.nombre)}" aria-label="Eliminar nivel ${escape(level.nombre)}" title="Eliminar nivel"><i class="fa-regular fa-trash-can"></i></button></div></header><div class="academic-subsection-heading"><div><h3>Grados normativos</h3><p>Orden y edades referenciales para el ciclo de Educación Básica Regular.</p></div><button class="btn btn-sm btn-outline-primary" type="button" data-grade-create="${Number(level.id)}"><i class="fa-solid fa-plus"></i> Agregar grado</button></div><div class="table-responsive institutional-table-wrap academic-inner-table-wrap"><table class="table align-middle institutional-table academic-grade-table"><thead><tr><th>Orden</th><th>Código SIAGIE</th><th>Grado</th><th>Edad normativa</th><th class="text-end">Acciones</th></tr></thead><tbody data-grade-body="${Number(level.id)}">${body}</tbody></table></div></article>`;
+        const body = grades.map((grade) => gradeRow(grade, level.id)).join('');
+        return `<article class="institutional-card academic-level-panel ${active ? 'is-active' : ''}" role="tabpanel" data-level-panel="${Number(level.id)}"><header class="academic-level-heading"><div class="academic-level-heading-main"><span class="academic-level-symbol rounded-circle"><i class="fa-solid ${icon}"></i></span><div><span class="section-kicker">NIVEL EDUCATIVO</span><h2>${escape(level.nombre)}</h2><div class="academic-level-meta"><span class="ac-badge ac-badge--${level.activo ? 'success' : 'neutral'}">${level.activo ? 'Activo' : 'Inactivo'}</span><span><i class="fa-solid fa-barcode"></i> <span class="tabular-nums">${escape(level.codigo_modular)}</span></span><span><i class="fa-solid fa-chart-simple"></i> ${escape(level.tipo_calificacion[0].toUpperCase() + level.tipo_calificacion.slice(1))}</span></div></div></div><div class="table-row-actions"><button class="table-action-button" type="button" data-level-edit="${Number(level.id)}" aria-label="Editar nivel ${escape(level.nombre)}" title="Editar nivel"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-level-delete="${Number(level.id)}" data-level-name="${escape(level.nombre)}" aria-label="Eliminar nivel ${escape(level.nombre)}" title="Eliminar nivel"><i class="fa-regular fa-trash-can"></i></button></div></header><div class="academic-subsection-heading"><div><h3>Grados normativos</h3><p>Orden y edades referenciales para el ciclo de Educación Básica Regular.</p></div><button class="btn btn-sm btn-outline-primary" type="button" data-grade-create="${Number(level.id)}"><i class="fa-solid fa-plus"></i> Agregar grado</button></div><div class="ac-table-shell academic-inner-table-shell" data-table-density="compact"><div class="table-responsive institutional-table-wrap academic-inner-table-wrap"><table class="table align-middle institutional-table academic-grade-table"><thead><tr><th>Orden</th><th>Código SIAGIE</th><th>Grado</th><th>Edad normativa</th><th class="text-end">Acciones</th></tr></thead><tbody data-grade-body="${Number(level.id)}">${body}</tbody></table></div></div>${grades.length ? '' : '<p class="academic-empty-inline">Todavía no hay grados definidos para este nivel.</p>'}</article>`;
     };
 
     const upsertLevel = (level, isNew) => {
@@ -87,9 +122,12 @@
             activateLevel(level.id);
         } else if (oldTab && oldPanel) {
             const index = Array.from(nav.querySelectorAll('[data-level-tab]')).indexOf(oldTab) + 1;
+            destroyGradeTables(oldPanel);
             oldTab.outerHTML = levelTab(level, oldTab.classList.contains('is-active'), index);
             oldPanel.outerHTML = levelPanel(level, oldPanel.classList.contains('is-active'));
+            initGradeTables(panels.querySelector(`[data-level-panel="${level.id}"]`));
         }
+        if (isNew) initGradeTables(panels.querySelector(`[data-level-panel="${level.id}"]`));
         updateCounts();
     };
 
@@ -185,7 +223,15 @@
             setBusy(gradeDelete, true);
             try {
                 const response = await window.AppCore.request(`${base}/niveles/${gradeDelete.dataset.gradeLevel}/grados/${gradeDelete.dataset.gradeDelete}`, { method: 'DELETE' });
-                gradeDelete.closest('tr')?.remove(); updateCounts(); window.AppCore.notify('success', response.title, response.message);
+                const row = gradeDelete.closest('tr');
+                const table = row?.closest('.academic-grade-table');
+                const dataTable = table && window.jQuery?.fn?.DataTable?.isDataTable(table) ? window.jQuery(table).DataTable() : null;
+                if (dataTable && row) dataTable.row(row).remove().draw(false);
+                else row?.remove();
+                if (table && !dataTable && !table.querySelector('[data-grade-id]')) {
+                    table.closest('.ac-table-shell')?.insertAdjacentHTML('afterend', '<p class="academic-empty-inline">Todavía no hay grados definidos para este nivel.</p>');
+                }
+                updateCounts(); window.AppCore.notify('success', response.title, response.message);
             } catch (error) { window.AppCore.notify('error', 'No se pudo eliminar el grado', error.message); }
             finally { setBusy(gradeDelete, false); }
         }
@@ -217,8 +263,16 @@
             const response = await window.AppCore.request(url, { method: editing ? 'PUT' : 'POST', body: formValues(gradeForm) });
             const grade = response.data;
             const tbody = root.querySelector(`[data-grade-body="${activeLevelId}"]`);
-            const oldRow = tbody.querySelector(`[data-grade-id="${grade.id}"]`);
-            if (oldRow) oldRow.outerHTML = gradeRow(grade, activeLevelId);
+            const table = tbody.closest('.academic-grade-table');
+            const oldRow = gradeRowNode(table, grade.id);
+            const dataTable = window.jQuery?.fn?.DataTable?.isDataTable(table) ? window.jQuery(table).DataTable() : null;
+            table.closest('.ac-table-shell')?.nextElementSibling?.classList.contains('academic-empty-inline')
+                && table.closest('.ac-table-shell').nextElementSibling.remove();
+            if (dataTable) {
+                const row = window.jQuery(gradeRow(grade, activeLevelId))[0];
+                if (oldRow) dataTable.row(oldRow).data(row).draw(false);
+                else dataTable.row.add(row).draw(false);
+            } else if (oldRow) oldRow.outerHTML = gradeRow(grade, activeLevelId);
             else tbody.insertAdjacentHTML('beforeend', gradeRow(grade, activeLevelId));
             const tabSmall = root.querySelector(`[data-level-tab="${activeLevelId}"] small`);
             if (tabSmall) tabSmall.textContent = `${tbody.querySelectorAll('[data-grade-id]').length} grados`;
@@ -231,5 +285,6 @@
 
     levelModal._element.addEventListener('hidden.bs.modal', resetLevelForm);
     gradeModal._element.addEventListener('hidden.bs.modal', resetGradeForm);
+    initGradeTables();
     updateCounts();
 })();

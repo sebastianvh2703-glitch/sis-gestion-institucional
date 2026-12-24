@@ -17,6 +17,22 @@
         let currentRoster = null;
         let loading = false;
 
+        const updateAttendanceSummary = () => {
+            const totals = { present: 0, late: 0, absent: 0, justified: 0, unmarked: 0 };
+            studentsHost.querySelectorAll('[data-matricula]').forEach((row) => {
+                const state = row.dataset.state ?? '';
+                if (!state) totals.unmarked++;
+                else if (state.includes('justificada')) totals.justified++;
+                else if (state.startsWith('presente')) totals.present++;
+                else if (state.startsWith('tardanza')) totals.late++;
+                else if (state.startsWith('falta')) totals.absent++;
+            });
+            Object.entries(totals).forEach(([key, value]) => {
+                const counter = workspace.querySelector(`[data-attendance-${key}]`);
+                if (counter) counter.textContent = String(value);
+            });
+        };
+
         const syncLoadButton = () => {
             const hasAllowedAttendanceScope = canGeneralAttendance || Boolean(assignmentSelect.value);
             loadButton.disabled = loading || !dateInput.value || !sectionSelect.value || !hasAllowedAttendanceScope;
@@ -122,6 +138,7 @@
             panel.hidden = false;
             emptyState.hidden = true;
             saveButton.disabled = roster.students.length === 0;
+            updateAttendanceSummary();
         };
 
         const loadRoster = async () => {
@@ -155,6 +172,7 @@
             }
             row.dataset.state = state;
             row.querySelectorAll('.attendance-pill').forEach((pill) => pill.classList.toggle('is-selected', pill === button));
+            updateAttendanceSummary();
         });
 
         workspace.querySelector('[data-mark-all]').addEventListener('click', () => {
@@ -162,6 +180,7 @@
                 row.dataset.state = 'presente';
                 row.querySelectorAll('.attendance-pill').forEach((button) => button.classList.toggle('is-selected', button.dataset.attendanceState === 'presente'));
             });
+            updateAttendanceSummary();
             window.AppCore.notify('success', 'Lista marcada', 'Todos quedaron como presentes. Revisa tardanzas o faltas antes de guardar.');
         });
 

@@ -3,23 +3,18 @@
 @section('title', 'Secciones y tutoría')
 
 @section('content')
-    <div class="academic-page" data-academic-sections data-resource-base="{{ $resourceBase }}">
-        <header class="institutional-page-header academic-page-header">
-            <div>
-                <div class="eyebrow"><span class="eyebrow-line"></span> ACADÉMICA <span class="eyebrow-dot">·</span> ORGANIZACIÓN DE AULAS</div>
-                <h1>Secciones y tutoría</h1>
-                <p class="heading-subtitle">Organiza las aulas de <strong>{{ $sede?->nombre ?? 'la sede activa' }}</strong> para el año escolar <strong>{{ $anio_escolar?->anio ?? 'sin seleccionar' }}</strong>.</p>
-            </div>
-            <button class="btn btn-primary institutional-primary-button" type="button" data-section-create>
-                <i class="fa-solid fa-plus"></i><span>Nueva sección</span>
-            </button>
-        </header>
+    <div class="academic-page ui-academic ui-section-screen" data-academic-sections data-resource-base="{{ $resourceBase }}"
+        @if($canExportSiagieNomina) data-siagie-nomina-base="{{ url('/academica/siagie/nomina') }}" data-siagie-nomina-csv-base="{{ url('/academica/siagie/nomina') }}" @endif
+        @if($canExportSiagieActa) data-siagie-acta-base="{{ url('/academica/siagie/acta') }}" data-siagie-acta-csv-base="{{ url('/academica/siagie/acta') }}" @endif>
+        <x-ui.page-header title="Secciones y tutoría" :description="'Organiza las aulas de '.($sede?->nombre ?? 'la sede activa').' para el año escolar '.($anio_escolar?->anio ?? 'sin seleccionar').'.'" eyebrow="Académica · Organización de aulas">
+            <x-slot:actions><button class="btn btn-primary institutional-primary-button" type="button" data-section-create><i class="fa-solid fa-plus"></i><span>Nueva sección</span></button></x-slot:actions>
+        </x-ui.page-header>
 
-        <section class="institutional-stat-grid academic-stat-grid" aria-label="Resumen de secciones">
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-indigo"><i class="fa-solid fa-door-open"></i></span><div><small>SECCIONES ACTIVAS</small><strong>{{ $sections->where('activo', true)->count() }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-emerald"><i class="fa-solid fa-user-tie"></i></span><div><small>TUTORES ASIGNADOS</small><strong>{{ $sections->whereNotNull('tutor_id')->count() }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-amber"><i class="fa-solid fa-users"></i></span><div><small>AFORO TOTAL</small><strong>{{ number_format($sections->where('activo', true)->sum('aforo_maximo')) }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-slate"><i class="fa-regular fa-calendar"></i></span><div><small>AÑO ESCOLAR</small><strong class="stat-text-value">{{ $anio_escolar?->anio ?? '—' }}</strong></div></article>
+        <section class="ui-academic-stat-grid" aria-label="Resumen de secciones">
+            <x-ui.stat-card label="Secciones activas" :value="$sections->where('activo', true)->count()" icon="fa-solid fa-door-open" />
+            <x-ui.stat-card label="Tutores asignados" :value="$sections->whereNotNull('tutor_id')->count()" icon="fa-solid fa-user-tie" />
+            <x-ui.stat-card label="Aforo total" :value="number_format($sections->where('activo', true)->sum('aforo_maximo'))" icon="fa-solid fa-users" />
+            <x-ui.stat-card label="Año escolar" :value="$anio_escolar?->anio ?? '—'" icon="fa-regular fa-calendar" />
         </section>
 
         <section class="institutional-card data-table-card academic-table-card">
@@ -32,22 +27,33 @@
                 <label><span>Grado</span><select class="form-select form-select-sm" data-filter-grade><option value="">Todos los grados</option>@foreach($grades as $grade)<option value="{{ $grade->id }}" data-level-id="{{ $grade->nivel_id }}">{{ $grade->nombre }}</option>@endforeach</select></label>
                 <label><span>Estado</span><select class="form-select form-select-sm" data-filter-state><option value="">Todos</option><option value="activo">Activas</option><option value="inactivo">Inactivas</option></select></label>
             </div>
+            <x-ui.table-shell>
             <div class="table-responsive institutional-table-wrap">
                 <table class="table align-middle institutional-table" data-sections-table>
                     <thead><tr><th>Sección</th><th>Nivel</th><th>Grado</th><th>Tutor</th><th>Aforo</th><th>Turno / aula</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                     <tbody>
                         @forelse($sections as $section)
-                            <tr data-section-id="{{ $section->id }}" data-level-id="{{ $section->grado->nivel_id }}" data-grade-id="{{ $section->grado_id }}" data-state="{{ $section->activo ? 'activo' : 'inactivo' }}">
+                            <tr data-section-id="{{ $section->id }}" data-level-id="{{ $section->grado->nivel_id }}" data-grade-id="{{ $section->grado_id }}" data-state="{{ $section->activo ? 'activo' : 'inactivo' }}" data-occupied="{{ $section->matriculas_ocupadas_count }}" data-capacity="{{ $section->aforo_maximo }}">
                                 <td><span class="table-primary-copy">{{ $section->nombre }}</span><small class="academic-row-subtitle">{{ $section->asignaciones->count() }} cursos asignados</small></td>
                                 <td><span class="academic-level-pill">{{ $section->grado->nivel->nombre }}</span></td>
                                 <td>{{ $section->grado->nombre }}</td>
                                 <td>{{ $section->tutor?->user?->name ?? 'Sin tutor' }}</td>
-                                <td><span class="academic-order-chip">{{ $section->aforo_maximo }}</span></td>
+                                <td><div class="section-capacity"><div><strong class="tabular-nums">{{ $section->matriculas_ocupadas_count }} / {{ $section->aforo_maximo }}</strong><span class="tabular-nums">{{ max(0, (int) $section->aforo_maximo - (int) $section->matriculas_ocupadas_count) }} vacantes</span></div><span class="section-capacity-track"><span style="width: {{ $section->aforo_maximo ? min(100, round($section->matriculas_ocupadas_count / $section->aforo_maximo * 100)) : 0 }}%"></span></span></div></td>
                                 <td><span class="table-primary-copy">{{ $section->turno === 'manana' ? 'Mañana' : 'Tarde' }}</span><small class="academic-row-subtitle">{{ $section->aula_fisica ?: 'Aula por definir' }}</small></td>
-                                <td><span class="badge {{ $section->activo ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle' }}">{{ $section->activo ? 'Activa' : 'Inactiva' }}</span></td>
+                                <td><x-ui.badge :variant="$section->activo ? 'success' : 'neutral'">{{ $section->activo ? 'Activa' : 'Inactiva' }}</x-ui.badge></td>
                                 <td class="text-end"><div class="table-row-actions justify-content-end">
-                                    @if($canExportSiagieNomina)<a class="table-action-button" href="{{ route('academic.siagie.nomina', ['seccion' => $section->id]) }}" title="Nómina SIAGIE" aria-label="Nómina SIAGIE de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-list-ol"></i></a>@endif
-                                    @if($canExportSiagieActa)<a class="table-action-button" href="{{ route('academic.siagie.acta', ['seccion' => $section->id]) }}" title="Acta SIAGIE" aria-label="Acta SIAGIE de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-file-signature"></i></a>@endif
+                                    @if($canExportSiagieNomina)
+                                        <div class="siagie-action-group" aria-label="Exportaciones SIAGIE">
+                                            <a class="siagie-action siagie-action--nomina" href="{{ route('academic.siagie.nomina', ['seccion' => $section->id]) }}" title="Abrir nómina imprimible" aria-label="Nómina SIAGIE de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>Nómina SIAGIE</span></a>
+                                            <a class="siagie-action siagie-action--csv" href="{{ route('academic.siagie.nomina.csv', ['seccion' => $section->id]) }}" title="Descargar nómina CSV" aria-label="Descargar nómina SIAGIE CSV de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>CSV</span></a>
+                                        </div>
+                                    @endif
+                                    @if($canExportSiagieActa)
+                                        <div class="siagie-action-group" aria-label="Acta SIAGIE">
+                                            <a class="siagie-action siagie-action--acta" href="{{ route('academic.siagie.acta', ['seccion' => $section->id]) }}" title="Abrir acta imprimible" aria-label="Acta SIAGIE de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-file-signature" aria-hidden="true"></i><span>Acta SIAGIE</span></a>
+                                            <a class="siagie-action siagie-action--csv" href="{{ route('academic.siagie.acta.csv', ['seccion' => $section->id]) }}" title="Descargar acta CSV" aria-label="Descargar acta SIAGIE CSV de {{ $section->grado->nombre }} {{ $section->nombre }}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>CSV</span></a>
+                                        </div>
+                                    @endif
                                     <button class="table-action-button" type="button" data-section-edit="{{ $section->id }}" title="Editar sección" aria-label="Editar sección {{ $section->nombre }}"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-section-delete="{{ $section->id }}" data-section-name="{{ $section->grado->nombre }} {{ $section->nombre }}" title="Eliminar sección" aria-label="Eliminar sección {{ $section->nombre }}"><i class="fa-regular fa-trash-can"></i></button></div></td>
                             </tr>
                         @empty
@@ -56,6 +62,7 @@
                     </tbody>
                 </table>
             </div>
+            </x-ui.table-shell>
         </section>
     </div>
 
@@ -81,6 +88,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
 @endpush
 
 @push('scripts')

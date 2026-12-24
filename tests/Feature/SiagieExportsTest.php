@@ -236,7 +236,11 @@ class SiagieExportsTest extends DemoFeatureTestCase
             ->get(route('academic.sections.index'))
             ->assertOk()
             ->assertSee(route('academic.siagie.nomina', ['seccion' => $section->id]), false)
-            ->assertSee(route('academic.siagie.acta', ['seccion' => $section->id]), false);
+            ->assertSee(route('academic.siagie.nomina.csv', ['seccion' => $section->id]), false)
+            ->assertSee(route('academic.siagie.acta', ['seccion' => $section->id]), false)
+            ->assertSee(route('academic.siagie.acta.csv', ['seccion' => $section->id]), false)
+            ->assertSee('Nómina SIAGIE')
+            ->assertSee('Acta SIAGIE');
 
         $this->actingAs($this->teacher)
             ->get(route('academic.sections.index'))
