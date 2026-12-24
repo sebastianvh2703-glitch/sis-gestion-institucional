@@ -7,21 +7,16 @@
         $nivelCount = $niveles->count();
         $gradoCount = $niveles->sum(fn ($nivel) => $nivel->grados->count());
     @endphp
-    <div class="academic-page" data-academic-structure data-resource-base="{{ $resourceBase }}">
-        <header class="institutional-page-header academic-page-header">
-            <div>
-                <div class="eyebrow"><span class="eyebrow-line"></span> ACADÉMICA <span class="eyebrow-dot">·</span> ORGANIZACIÓN EBR</div>
-                <h1>Estructura educativa</h1>
-                <p class="heading-subtitle">Configura niveles, códigos modulares y grados de <strong>{{ $sede?->nombre }}</strong>.</p>
-            </div>
-            <button class="btn btn-primary institutional-primary-button" type="button" data-level-create><i class="fa-solid fa-plus"></i><span>Agregar nivel</span></button>
-        </header>
+    <div class="academic-page ui-academic ui-structure-screen" data-academic-structure data-resource-base="{{ $resourceBase }}">
+        <x-ui.page-header title="Estructura educativa" :description="'Configura niveles, códigos modulares y grados de '.($sede?->nombre ?? 'la sede activa').'.'" eyebrow="Académica · Organización EBR">
+            <x-slot:actions><button class="btn btn-primary institutional-primary-button" type="button" data-level-create><i class="fa-solid fa-plus"></i><span>Agregar nivel</span></button></x-slot:actions>
+        </x-ui.page-header>
 
-        <section class="institutional-stat-grid academic-stat-grid" aria-label="Resumen de estructura">
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-indigo"><i class="fa-solid fa-layer-group"></i></span><div><small>NIVELES</small><strong data-level-count>{{ $nivelCount }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-emerald"><i class="fa-solid fa-list-ol"></i></span><div><small>GRADOS</small><strong data-grade-count>{{ $gradoCount }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-amber"><i class="fa-solid fa-spell-check"></i></span><div><small>ESCALA PRINCIPAL</small><strong class="stat-text-value">{{ $niveles->firstWhere('nombre', 'Inicial')?->tipo_calificacion ? \App\Support\SchoolLabels::value($niveles->firstWhere('nombre', 'Inicial')->tipo_calificacion) : 'Por configurar' }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-slate"><i class="fa-solid fa-barcode"></i></span><div><small>SEDE ACTIVA</small><strong class="stat-text-value">{{ $sede?->codigo_local ?? 'Sin código local' }}</strong></div></article>
+        <section class="ui-academic-stat-grid" aria-label="Resumen de estructura">
+            <x-ui.stat-card label="Niveles" :value="$nivelCount" icon="fa-solid fa-layer-group" :value-attributes="['data-level-count' => '']" />
+            <x-ui.stat-card label="Grados" :value="$gradoCount" icon="fa-solid fa-list-ol" :value-attributes="['data-grade-count' => '']" />
+            <x-ui.stat-card label="Escala principal" :value="$niveles->firstWhere('nombre', 'Inicial')?->tipo_calificacion ? \App\Support\SchoolLabels::value($niveles->firstWhere('nombre', 'Inicial')->tipo_calificacion) : 'Por configurar'" icon="fa-solid fa-spell-check" />
+            <x-ui.stat-card label="Sede activa" :value="$sede?->codigo_local ?? 'Sin código local'" icon="fa-solid fa-barcode" />
         </section>
 
         <section class="academic-level-workspace">
@@ -39,15 +34,17 @@
                 @foreach($niveles as $nivel)
                     <article class="institutional-card academic-level-panel {{ $loop->first ? 'is-active' : '' }}" role="tabpanel" data-level-panel="{{ $nivel->id }}">
                         <header class="academic-level-heading">
-                            <div class="academic-level-heading-main"><span class="academic-level-symbol"><i class="fa-solid {{ $nivel->nombre === 'Inicial' ? 'fa-shapes' : ($nivel->nombre === 'Primaria' ? 'fa-book-open' : 'fa-graduation-cap') }}"></i></span><div><span class="section-kicker">NIVEL EDUCATIVO</span><h2>{{ $nivel->nombre }}</h2><div class="academic-level-meta"><span class="badge {{ $nivel->activo ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle' }}">{{ $nivel->activo ? 'Activo' : 'Inactivo' }}</span><span><i class="fa-solid fa-barcode"></i> {{ $nivel->codigo_modular }}</span><span><i class="fa-solid fa-chart-simple"></i> {{ \App\Support\SchoolLabels::value($nivel->tipo_calificacion) }}</span></div></div></div>
+                            <div class="academic-level-heading-main"><span class="academic-level-symbol rounded-circle"><i class="fa-solid {{ $nivel->nombre === 'Inicial' ? 'fa-shapes' : ($nivel->nombre === 'Primaria' ? 'fa-book-open' : 'fa-graduation-cap') }}"></i></span><div><span class="section-kicker">NIVEL EDUCATIVO</span><h2>{{ $nivel->nombre }}</h2><div class="academic-level-meta"><x-ui.badge :variant="$nivel->activo ? 'success' : 'neutral'">{{ $nivel->activo ? 'Activo' : 'Inactivo' }}</x-ui.badge><span><i class="fa-solid fa-barcode"></i> <span class="tabular-nums">{{ $nivel->codigo_modular }}</span></span><span><i class="fa-solid fa-chart-simple"></i> {{ \App\Support\SchoolLabels::value($nivel->tipo_calificacion) }}</span></div></div></div>
                             <div class="table-row-actions"><button class="table-action-button" type="button" data-level-edit="{{ $nivel->id }}" aria-label="Editar nivel {{ $nivel->nombre }}" title="Editar nivel"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-level-delete="{{ $nivel->id }}" data-level-name="{{ $nivel->nombre }}" aria-label="Eliminar nivel {{ $nivel->nombre }}" title="Eliminar nivel"><i class="fa-regular fa-trash-can"></i></button></div>
                         </header>
                         <div class="academic-subsection-heading"><div><h3>Grados normativos</h3><p>Orden y edades referenciales para el ciclo de Educación Básica Regular.</p></div><button class="btn btn-sm btn-outline-primary" type="button" data-grade-create="{{ $nivel->id }}"><i class="fa-solid fa-plus"></i> Agregar grado</button></div>
+                        <x-ui.table-shell density="compact" class="academic-inner-table-shell">
                         <div class="table-responsive institutional-table-wrap academic-inner-table-wrap"><table class="table align-middle institutional-table academic-grade-table"><thead><tr><th>Orden</th><th>Código SIAGIE</th><th>Grado</th><th>Edad normativa</th><th class="text-end">Acciones</th></tr></thead><tbody data-grade-body="{{ $nivel->id }}">
                             @foreach($nivel->grados as $grado)
                                 <tr data-grade-id="{{ $grado->id }}"><td><span class="academic-order-chip">{{ str_pad((string) $grado->orden, 2, '0', STR_PAD_LEFT) }}</span></td><td><span class="table-code">{{ $grado->codigo_siagie }}</span></td><td><span class="table-primary-copy">{{ $grado->nombre }}</span></td><td>{{ $grado->edad_normativa }} años</td><td class="text-end"><div class="table-row-actions"><button class="table-action-button" type="button" data-grade-edit="{{ $grado->id }}" data-grade-level="{{ $nivel->id }}" aria-label="Editar {{ $grado->nombre }}" title="Editar"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-grade-delete="{{ $grado->id }}" data-grade-level="{{ $nivel->id }}" data-grade-name="{{ $grado->nombre }}" aria-label="Eliminar {{ $grado->nombre }}" title="Eliminar"><i class="fa-regular fa-trash-can"></i></button></div></td></tr>
                             @endforeach
                         </tbody></table></div>
+                        </x-ui.table-shell>
                         @if($nivel->grados->isEmpty())<div class="academic-empty-inline"><i class="fa-regular fa-folder-open"></i><span>Este nivel todavía no tiene grados definidos.</span></div>@endif
                     </article>
                 @endforeach
@@ -76,6 +73,14 @@
     </div></div></div>
 @endsection
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
+@endpush
+
 @push('scripts')
+    <script src="{{ asset('vendor/jquery/3.7.1/jquery.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net/2.3.8/js/dataTables.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net-bs5/2.3.8/js/dataTables.bootstrap5.min.js') }}" defer></script>
     <script src="{{ asset('js/academic/structure.js') }}" defer></script>
 @endpush

@@ -52,18 +52,36 @@
         }
         return payload;
     };
-    const rowHtml = (section) => `<tr data-section-id="${Number(section.id)}" data-level-id="${Number(section.grado?.nivel_id)}" data-grade-id="${Number(section.grado_id)}" data-state="${section.activo ? 'activo' : 'inactivo'}">
+    const siagieActionGroup = (base, sectionId, kind, label, icon) => {
+        if (!base) return '';
+        const printableUrl = `${base}/${sectionId}`;
+        return `<div class="siagie-action-group" aria-label="${label}">
+            <a class="siagie-action siagie-action--${kind}" href="${printableUrl}" title="Abrir ${label.toLowerCase()} imprimible"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></a>
+            <a class="siagie-action siagie-action--csv" href="${printableUrl}/csv" title="Descargar ${label.toLowerCase()} CSV"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>CSV</span></a>
+        </div>`;
+    };
+    const rowHtml = (section, occupied = 0) => {
+        const capacity = Number(section.aforo_maximo ?? 0);
+        const occupiedCount = Math.max(0, Number(occupied) || 0);
+        const vacancies = Math.max(0, capacity - occupiedCount);
+        const percent = capacity > 0 ? Math.min(100, Math.round(occupiedCount / capacity * 100)) : 0;
+        const statusVariant = section.activo ? 'success' : 'neutral';
+        const siagieActions = siagieActionGroup(root.dataset.siagieNominaBase, Number(section.id), 'nomina', 'Nómina SIAGIE', 'fa-list-ol')
+            + siagieActionGroup(root.dataset.siagieActaBase, Number(section.id), 'acta', 'Acta SIAGIE', 'fa-file-signature');
+        return `<tr data-section-id="${Number(section.id)}" data-level-id="${Number(section.grado?.nivel_id)}" data-grade-id="${Number(section.grado_id)}" data-state="${section.activo ? 'activo' : 'inactivo'}" data-occupied="${occupiedCount}" data-capacity="${capacity}">
         <td><span class="table-primary-copy">${escape(section.nombre)}</span><small class="academic-row-subtitle">${Number(section.asignaciones_count ?? 0)} cursos asignados</small></td>
         <td><span class="academic-level-pill">${escape(section.grado?.nivel)}</span></td>
         <td>${escape(section.grado?.nombre)}</td><td>${escape(section.tutor?.nombre ?? 'Sin tutor')}</td>
-        <td><span class="academic-order-chip">${Number(section.aforo_maximo)}</span></td>
+        <td><div class="section-capacity"><div><strong class="tabular-nums">${occupiedCount} / ${capacity}</strong><span class="tabular-nums">${vacancies} vacantes</span></div><span class="section-capacity-track"><span style="width: ${percent}%"></span></span></div></td>
         <td><span class="table-primary-copy">${section.turno === 'manana' ? 'Mañana' : 'Tarde'}</span><small class="academic-row-subtitle">${escape(section.aula_fisica || 'Aula por definir')}</small></td>
-        <td><span class="badge ${section.activo ? 'text-bg-success-subtle' : 'text-bg-secondary-subtle'}">${section.activo ? 'Activa' : 'Inactiva'}</span></td>
+        <td><span class="ac-badge ac-badge--${statusVariant}">${section.activo ? 'Activa' : 'Inactiva'}</span></td>
         <td class="text-end"><div class="table-row-actions justify-content-end">
+            ${siagieActions}
             <button class="table-action-button" type="button" data-section-edit="${Number(section.id)}" title="Editar sección" aria-label="Editar sección ${escape(section.nombre)}"><i class="fa-regular fa-pen-to-square"></i></button>
             <button class="table-action-button action-danger" type="button" data-section-delete="${Number(section.id)}" data-section-name="${escape(`${section.grado?.nombre ?? ''} ${section.nombre}`.trim())}" title="Eliminar sección" aria-label="Eliminar sección ${escape(section.nombre)}"><i class="fa-regular fa-trash-can"></i></button>
         </div></td>
     </tr>`;
+    };
     const resetForm = () => {
         form.reset();
         clearErrors();
@@ -107,17 +125,17 @@
     const addOrUpdateRow = (section, isNew) => {
         const emptyRow = table.querySelector('tbody tr td[colspan]');
         if (emptyRow && !dataTable) emptyRow.closest('tr').remove();
+        const current = table.querySelector(`[data-section-id="${section.id}"]`);
+        const occupied = isNew ? 0 : Number(current?.dataset.occupied ?? 0);
+        const html = rowHtml(section, occupied);
         if (!dataTable) {
-            const existing = table.querySelector(`[data-section-id="${section.id}"]`);
-            if (existing) existing.outerHTML = rowHtml(section);
-            else table.querySelector('tbody').insertAdjacentHTML('beforeend', rowHtml(section));
+            if (current) current.outerHTML = html;
+            else table.querySelector('tbody').insertAdjacentHTML('beforeend', html);
         } else {
-            const existing = table.querySelector('[data-section-id="' + section.id + '"]');
-            if (existing && !isNew) {
-                dataTable.row(existing).remove();
-                dataTable.row.add(window.jQuery(rowHtml(section))[0]).draw(false);
+            if (current && !isNew) {
+                dataTable.row(current).data(window.jQuery(html)[0]).draw(false);
             }
-            else dataTable.row.add(window.jQuery(rowHtml(section))[0]).draw(false);
+            else dataTable.row.add(window.jQuery(html)[0]).draw(false);
         }
         updateCount();
     };

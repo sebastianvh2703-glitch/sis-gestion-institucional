@@ -7,23 +7,19 @@
 @endpush
 
 @section('content')
-    <div class="module-heading">
-        <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATIVA <span class="eyebrow-dot">·</span> REGISTROS ESCOLARES</div>
-            <h1>Estudiantes <span class="heading-ampersand">&</span> familias</h1>
-            <p>Una ficha completa para acompañar cada trayectoria escolar.</p>
-        </div>
-        <button class="btn btn-primary app-primary-button" type="button" data-student-create><i class="fa-solid fa-plus me-2"></i>Nuevo estudiante</button>
-    </div>
+    <div class="ui-academic ui-student-screen">
+        <x-ui.page-header title="Estudiantes & familias" description="Una ficha completa para acompañar cada trayectoria escolar." eyebrow="Administrativa · Registros escolares">
+            <x-slot:actions><button class="btn btn-primary app-primary-button" type="button" data-student-create><i class="fa-solid fa-plus me-2"></i>Nuevo estudiante</button></x-slot:actions>
+        </x-ui.page-header>
 
-    <section class="module-summary-strip">
-        <div><span class="summary-symbol summary-indigo"><i class="fa-solid fa-children"></i></span><span><small>FICHAS REGISTRADAS</small><strong>{{ number_format($students_count) }}</strong></span></div>
-        <div><span class="summary-symbol summary-green"><i class="fa-solid fa-circle-check"></i></span><span><small>ESTUDIANTES ACTIVOS</small><strong>{{ number_format($active_students_count) }}</strong></span></div>
-        <div><span class="summary-symbol summary-gold"><i class="fa-solid fa-calendar-days"></i></span><span><small>AÑO ESCOLAR</small><strong>{{ $anio_escolar?->anio ?? 'Sin activar' }}</strong></span></div>
-        <div class="summary-context"><i class="fa-solid fa-location-dot"></i> {{ $sede?->nombre ?? 'Sin sede activa' }}</div>
-    </section>
+        <section class="ui-academic-stat-grid" aria-label="Resumen de estudiantes">
+            <x-ui.stat-card label="Fichas registradas" :value="number_format($students_count)" icon="fa-solid fa-children" />
+            <x-ui.stat-card label="Estudiantes activos" :value="number_format($active_students_count)" icon="fa-solid fa-circle-check" />
+            <x-ui.stat-card label="Año escolar" :value="$anio_escolar?->anio ?? 'Sin activar'" icon="fa-solid fa-calendar-days" />
+            <x-ui.stat-card label="Sede activa" :value="$sede?->nombre ?? 'Sin sede activa'" icon="fa-solid fa-location-dot" />
+        </section>
 
-    <section class="records-panel">
+        <section class="records-panel ui-records-panel">
         <div class="records-toolbar">
             <div><span class="section-kicker">PADRÓN INSTITUCIONAL</span><h2>Directorio de estudiantes</h2></div>
             <label class="records-filter"><i class="fa-solid fa-filter"></i><span class="visually-hidden">Filtrar por estado</span>
@@ -33,13 +29,15 @@
                 </select>
             </label>
         </div>
-        <div class="table-responsive records-table-wrap">
-            <table class="table records-table align-middle" id="studentsTable" data-source="{{ $dataUrl }}">
-                <thead><tr><th>Estudiante</th><th>Familia</th><th>Matrícula {{ $anio_escolar?->anio }}</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody></tbody>
-            </table>
-        </div>
-    </section>
+            <x-ui.table-shell>
+                <div class="table-responsive records-table-wrap">
+                    <table class="table records-table align-middle" id="studentsTable" data-source="{{ $dataUrl }}">
+                        <thead><tr><th>Estudiante</th><th>Familia</th><th>Matrícula {{ $anio_escolar?->anio }}</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </x-ui.table-shell>
+        </section>
 
     <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -48,17 +46,17 @@
                 <form data-student-form data-resource-base="{{ $resourceBase }}" data-guardian-options-url="{{ $guardianOptionsUrl }}" novalidate>
                     <div class="modal-body">
                         <ul class="nav nav-pills record-tabs" role="tablist">
-                            <li class="nav-item"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#studentTabPersonal"><span>01</span> Datos personales</button></li>
-                            <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#studentTabHealth"><span>02</span> Ficha médica / NEE</button></li>
-                            <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#studentTabGuardians"><span>03</span> Apoderados vinculados</button></li>
+                            <li class="nav-item"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#studentTabPersonal"><span>01</span> Identificación</button></li>
+                            <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#studentTabHealth"><span>02</span> Salud y apoyos</button></li>
+                            <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#studentTabGuardians"><span>03</span> Apoderados</button></li>
                         </ul>
                         <div class="tab-content pt-4">
                             <div class="tab-pane fade show active" id="studentTabPersonal">
                                 <div class="form-section-heading"><span>Identidad</span><small>Los campos con * son obligatorios.</small></div>
                                 <div class="form-grid form-grid-3">
                                     <label class="form-field"><span>Tipo de documento *</span><select class="form-select" name="tipo_documento"><option value="DNI">DNI</option><option value="CE">Carné de extranjería</option><option value="PASAPORTE">Pasaporte</option></select><span class="invalid-feedback"></span></label>
-                                    <label class="form-field"><span>Número de documento *</span><input class="form-control" name="numero_documento" maxlength="20" autocomplete="off"><span class="invalid-feedback"></span></label>
-                                    <label class="form-field"><span>Código SIAGIE</span><input class="form-control" name="codigo_estudiante_siagie" maxlength="20"><span class="invalid-feedback"></span></label>
+                                    <label class="form-field"><span>Número de documento *</span><input class="form-control tabular-nums" name="numero_documento" maxlength="20" autocomplete="off"><span class="invalid-feedback"></span></label>
+                                    <label class="form-field"><span>Código SIAGIE</span><input class="form-control tabular-nums" name="codigo_estudiante_siagie" maxlength="20"><span class="invalid-feedback"></span></label>
                                     <label class="form-field"><span>Nombres *</span><input class="form-control" name="nombres" maxlength="120"><span class="invalid-feedback"></span></label>
                                     <label class="form-field"><span>Apellido paterno *</span><input class="form-control" name="apellido_paterno" maxlength="80"><span class="invalid-feedback"></span></label>
                                     <label class="form-field"><span>Apellido materno</span><input class="form-control" name="apellido_materno" maxlength="80"><span class="invalid-feedback"></span></label>
@@ -102,15 +100,15 @@
             </div>
             <div class="form-grid form-grid-3 mt-3" data-new-fields hidden>
                 <label class="form-field"><span>Tipo de documento *</span><select class="form-select" data-new-field="tipo_documento"><option>DNI</option><option>CE</option><option>PASAPORTE</option></select><span class="invalid-feedback"></span></label>
-                <label class="form-field"><span>Número de documento *</span><input class="form-control" data-new-field="numero_documento" maxlength="20"><span class="invalid-feedback"></span></label>
+                <label class="form-field"><span>Número de documento *</span><input class="form-control tabular-nums" data-new-field="numero_documento" maxlength="20"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Correo de acceso *</span><input class="form-control" type="email" data-new-field="email" maxlength="150"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Contraseña temporal *</span><input class="form-control" type="password" data-new-field="password" minlength="10" maxlength="72" autocomplete="new-password"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Nombres *</span><input class="form-control" data-new-field="nombres" maxlength="120"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Apellido paterno *</span><input class="form-control" data-new-field="apellido_paterno" maxlength="80"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Apellido materno</span><input class="form-control" data-new-field="apellido_materno" maxlength="80"><span class="invalid-feedback"></span></label>
                 <label class="form-field"><span>Parentesco *</span><select class="form-select" data-new-field="parentesco_principal"><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor legal</option><option value="otro">Otro</option></select><span class="invalid-feedback"></span></label>
-                <label class="form-field"><span>Teléfono principal *</span><input class="form-control" data-new-field="telefono_principal" maxlength="30"><span class="invalid-feedback"></span></label>
-                <label class="form-field"><span>Teléfono de emergencia</span><input class="form-control" data-new-field="telefono_emergencia" maxlength="30"></label>
+                <label class="form-field"><span>Teléfono principal *</span><input class="form-control tabular-nums" data-new-field="telefono_principal" maxlength="30"><span class="invalid-feedback"></span></label>
+                <label class="form-field"><span>Teléfono de emergencia</span><input class="form-control tabular-nums" data-new-field="telefono_emergencia" maxlength="30"></label>
                 <label class="form-field"><span>Ocupación</span><input class="form-control" data-new-field="ocupacion" maxlength="120"></label>
                 <label class="form-field"><span>Centro de trabajo</span><input class="form-control" data-new-field="centro_trabajo" maxlength="150"></label>
                 <label class="form-field"><span>Dirección</span><input class="form-control" data-new-field="direccion" maxlength="255"></label>
@@ -124,7 +122,12 @@
             </div>
         </article>
     </template>
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('vendor/jquery/3.7.1/jquery.min.js') }}"></script>

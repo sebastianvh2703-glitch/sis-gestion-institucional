@@ -1,0 +1,563 @@
+.ui-academic {
+    display: grid;
+    min-width: 0;
+    gap: 18px;
+    color: var(--ac-text);
+    font-family: 'Manrope', sans-serif;
+}
+
+.ui-academic .ac-page-header {
+    align-items: center;
+    margin: 0;
+}
+
+.ui-academic .ac-page-header__eyebrow { letter-spacing: .08em; }
+.ui-academic .ac-page-header__title { margin: 4px 0 5px; }
+.ui-academic .ac-page-header__description { max-width: 760px; }
+.ui-academic .ac-page-header__actions { display: flex; justify-content: flex-end; }
+.ui-academic .app-primary-button,
+.ui-academic .institutional-primary-button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--ac-accent-on);
+    background: var(--ac-accent);
+    font-size: .875rem;
+    font-weight: 700;
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--ac-accent) 18%, transparent);
+}
+.ui-academic .app-primary-button:hover,
+.ui-academic .institutional-primary-button:hover { color: var(--ac-accent-on); background: var(--ac-accent-hover); }
+.ui-academic .app-primary-button:focus-visible,
+.ui-academic .institutional-primary-button:focus-visible,
+.ui-academic button:focus-visible,
+.ui-academic a:focus-visible,
+.ui-academic input:focus-visible,
+.ui-academic select:focus-visible,
+.ui-academic textarea:focus-visible { outline: 3px solid var(--ac-ring); outline-offset: 2px; }
+
+.ui-academic-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.ui-academic-stat-grid .ac-stat-card {
+    min-height: 82px;
+    padding: 15px;
+    border-radius: 15px;
+    background: var(--ac-surface);
+}
+.ui-academic-stat-grid .ac-stat-card__icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+}
+.ui-academic-stat-grid .ac-stat-card__label { font-size: .8rem; }
+.ui-academic-stat-grid .ac-stat-card__value {
+    overflow-wrap: anywhere;
+    font-size: 1.06rem;
+}
+
+.ui-academic .records-panel,
+.ui-academic .institutional-card,
+.ui-academic .scale-band,
+.ui-academic .enrollment-quota-card,
+.ui-academic .grade-context-panel,
+.ui-academic .grade-matrix-panel,
+.ui-academic .attendance-context-panel,
+.ui-academic .attendance-list-panel {
+    min-width: 0;
+    border: 1px solid var(--ac-border);
+    border-radius: 16px;
+    color: var(--ac-text);
+    background: var(--ac-surface);
+    box-shadow: 0 8px 25px color-mix(in srgb, var(--ac-text) 4%, transparent);
+}
+.ui-academic .records-panel,
+.ui-academic .institutional-card,
+.ui-academic .grade-matrix-panel,
+.ui-academic .attendance-list-panel { overflow: hidden; }
+.ui-academic .records-toolbar,
+.ui-academic .record-modal-header,
+.ui-academic .record-modal-footer,
+.ui-academic .academic-catalog-section + .academic-catalog-section { border-color: var(--ac-border); }
+.ui-academic .records-toolbar { align-items: center; padding: 17px 20px; }
+.ui-academic .records-toolbar h2,
+.ui-academic .academic-subsection-heading h3,
+.ui-academic .grade-matrix-heading h2,
+.ui-academic .attendance-list-heading h2 { color: var(--ac-text); }
+.ui-academic .records-toolbar h2 { font-size: 1rem; font-weight: 700; letter-spacing: -.015em; }
+.ui-academic .section-kicker,
+.ui-academic .ac-stat-card__label { color: var(--ac-text-muted); }
+.ui-academic .records-filter,
+.ui-academic .enrollment-filters label,
+.ui-academic .criteria-filters label,
+.ui-academic .academic-filter-bar label { color: var(--ac-text-muted); }
+.ui-academic .records-filter .form-select,
+.ui-academic .enrollment-filters .form-select,
+.ui-academic .criteria-filters .form-select,
+.ui-academic .academic-filter-bar .form-select,
+.ui-academic .form-field .form-control,
+.ui-academic .form-field .form-select,
+.ui-academic .grade-selectors .form-control,
+.ui-academic .grade-selectors .form-select,
+.ui-academic .attendance-selectors .form-control,
+.ui-academic .attendance-selectors .form-select {
+    min-height: 40px;
+    border-color: var(--ac-border);
+    border-radius: 10px;
+    color: var(--ac-text);
+    background-color: var(--ac-surface-elevated);
+    font-size: .875rem;
+    box-shadow: none;
+}
+.ui-academic .form-field { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-academic .form-field .form-control:focus,
+.ui-academic .form-field .form-select:focus,
+.ui-academic .records-filter .form-select:focus,
+.ui-academic .enrollment-filters .form-select:focus,
+.ui-academic .criteria-filters .form-select:focus,
+.ui-academic .academic-filter-bar .form-select:focus,
+.ui-academic .grade-selectors .form-control:focus,
+.ui-academic .grade-selectors .form-select:focus,
+.ui-academic .attendance-selectors .form-control:focus,
+.ui-academic .attendance-selectors .form-select:focus {
+    border-color: var(--ac-accent);
+    box-shadow: 0 0 0 3px var(--ac-ring);
+}
+
+.ui-academic .ac-table-shell {
+    min-width: 0;
+    border-color: var(--ac-border);
+    border-radius: 15px;
+    background: var(--ac-surface);
+}
+.ui-academic .records-table-wrap,
+.ui-academic .institutional-table-wrap { padding: 0 12px; }
+.ui-academic .records-table,
+.ui-academic .institutional-table {
+    min-width: 760px;
+    color: var(--ac-text);
+    font-size: .875rem;
+}
+.ui-academic .institutional-table { min-width: 900px; }
+.ui-academic .records-table thead th,
+.ui-academic .institutional-table thead th {
+    padding: 13px 12px;
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+    background: var(--ac-surface-elevated);
+    font-size: .75rem;
+    font-weight: 750;
+    letter-spacing: .045em;
+}
+.ui-academic .records-table tbody td,
+.ui-academic .institutional-table tbody td {
+    padding: 13px 12px;
+    border-color: var(--ac-border);
+    color: var(--ac-text);
+    vertical-align: middle;
+}
+.ui-academic .records-table tbody tr:hover > *,
+.ui-academic .institutional-table tbody tr:hover > * { background: var(--ac-accent-soft); }
+.ui-academic .table-primary-copy,
+.ui-academic .person-cell strong,
+.ui-academic .cell-primary,
+.ui-academic .academic-level-heading h2,
+.ui-academic .academic-subsection-heading h3,
+.ui-academic .academic-area-title h4,
+.ui-academic .academic-competency-item,
+.ui-academic .academic-hours-value { color: var(--ac-text); }
+.ui-academic .person-cell { min-width: 220px; gap: 11px; }
+.ui-academic .person-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-color: var(--ac-border);
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+.ui-academic .person-cell strong,
+.ui-academic .cell-primary,
+.ui-academic .table-primary-copy { font-size: .875rem; font-weight: 700; }
+.ui-academic .person-cell small,
+.ui-academic .cell-muted,
+.ui-academic .academic-row-subtitle,
+.ui-academic .table-secondary-copy { color: var(--ac-text-muted); font-size: .78rem; }
+.ui-academic .family-count,
+.ui-academic .movement-count { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-academic .ac-badge { font-size: .75rem; }
+.ui-academic .row-actions,
+.ui-academic .table-row-actions { gap: 5px; }
+.ui-academic .table-action,
+.ui-academic .table-action-button {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--ac-text-muted);
+}
+.ui-academic .table-action:hover,
+.ui-academic .table-action-button:hover:not(:disabled) {
+    border-color: var(--ac-border);
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+.ui-academic .records-datatable-top,
+.ui-academic .records-datatable-bottom {
+    gap: 12px;
+    padding: 12px 16px;
+    color: var(--ac-text-muted);
+    font-size: .8125rem;
+}
+.ui-academic .records-datatable-bottom { border-color: var(--ac-border); }
+.ui-academic .records-panel .dt-search { margin: 0 0 8px; }
+.ui-academic .records-panel .dt-search input,
+.ui-academic .dataTables_wrapper .dt-search input,
+.ui-academic .dataTables_wrapper .dt-length select {
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid var(--ac-border);
+    border-radius: 999px;
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+    font-size: .875rem;
+}
+.ui-academic .dt-container .dt-layout-row,
+.ui-academic .dataTables_wrapper .dt-layout-row { color: var(--ac-text-muted); }
+.ui-academic .records-table .dt-empty-state,
+.ui-academic .institutional-table .dt-empty-state { color: var(--ac-text-muted); }
+
+.ui-academic .record-modal,
+.ui-academic .institutional-modal {
+    border-color: var(--ac-border);
+    border-radius: 18px;
+    color: var(--ac-text);
+    background: var(--ac-surface);
+}
+.ui-academic .record-modal-header h2,
+.ui-academic .institutional-modal-header .modal-title,
+.ui-academic .guardian-card-head strong,
+.ui-academic .guardians-intro strong,
+.ui-academic .quota-copy h2 { color: var(--ac-text); }
+.ui-academic .record-modal .modal-body,
+.ui-academic .institutional-modal-body { color: var(--ac-text); }
+.ui-academic .modal-footnote,
+.ui-academic .form-hint,
+.ui-academic .record-modal-header .section-kicker { color: var(--ac-text-muted); }
+.ui-academic .medical-note,
+.ui-academic .enrollment-context-note,
+.ui-academic .movement-critical-note,
+.ui-academic .guardian-card,
+.ui-academic .history-enrollment-head,
+.ui-academic .quota-meter,
+.ui-academic .occupancy-track {
+    border-color: var(--ac-border);
+    color: var(--ac-text-muted);
+    background: var(--ac-surface-elevated);
+}
+.ui-academic .record-tabs .nav-link { color: var(--ac-text-muted); font-size: .875rem; }
+.ui-academic .record-tabs .nav-link.active { color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-academic .record-tabs { border-color: var(--ac-border); }
+.ui-academic .form-section-heading,
+.ui-academic .movement-student-chip,
+.ui-academic .history-enrollment-head strong { color: var(--ac-text); }
+.ui-academic .record-modal-footer .btn-light,
+.ui-academic .institutional-modal-footer .btn-light {
+    min-height: 40px;
+    border: 1px solid var(--ac-border);
+    border-radius: 10px;
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+}
+.ui-academic .enrollment-quota-card { padding: 17px 19px; }
+.ui-academic .quota-icon,
+.ui-academic .grade-context-mark,
+.ui-academic .attendance-calendar-icon {
+    border: 0;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+}
+.ui-academic .quota-copy h2 { font-size: 1rem; }
+.ui-academic .quota-copy p,
+.ui-academic .quota-meter-label,
+.ui-academic .quota-plan-stamp small { color: var(--ac-text-muted); }
+.ui-academic .quota-meter .progress-bar { background: var(--ac-accent); }
+.ui-academic .quota-meter .quota-near-limit { background: var(--ac-warning); }
+.ui-academic .quota-plan-stamp { border-color: var(--ac-border); color: var(--ac-accent); }
+.ui-academic .occupancy-cell { min-width: 150px; }
+.ui-academic .occupancy-cell strong,
+.ui-academic .occupancy-cell > div:first-child span { color: var(--ac-text); font-size: .78rem; }
+.ui-academic .occupancy-track span,
+.ui-academic .section-capacity-track span { background: var(--ac-accent); }
+.ui-academic .movement-critical-note { border-color: var(--ac-warning); }
+
+.ui-academic .academic-level-tab,
+.ui-academic .academic-area-card {
+    border-color: var(--ac-border);
+    border-radius: 13px;
+    color: var(--ac-text);
+    background: var(--ac-surface);
+}
+.ui-academic .academic-level-tab > span:nth-child(2),
+.ui-academic .academic-level-heading h2,
+.ui-academic .academic-subsection-heading h3,
+.ui-academic .academic-area-title h4,
+.ui-academic .academic-competency-item,
+.ui-academic .academic-hours-value { color: var(--ac-text); }
+.ui-academic .academic-level-tab.is-active,
+.ui-academic .academic-level-tab:hover {
+    border-color: color-mix(in srgb, var(--ac-accent) 42%, var(--ac-border));
+    background: var(--ac-accent-soft);
+}
+.ui-academic .academic-level-tab.is-active > span:nth-child(2),
+.ui-academic .academic-add-competency { color: var(--ac-accent); }
+.ui-academic .academic-tab-index,
+.ui-academic .academic-competency-order { border-radius: 50%; color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-academic .academic-level-symbol,
+.ui-academic .academic-area-icon { border: 0; color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-academic .academic-inner-table-shell { margin-top: 0; }
+.ui-academic .academic-inner-table-wrap { border: 0; border-radius: 0; }
+.ui-academic .academic-inner-table-shell .institutional-table { min-width: 660px; }
+.ui-academic .academic-order-chip,
+.ui-academic .academic-level-pill,
+.ui-academic .table-code,
+.ui-academic .code-chip {
+    border-color: var(--ac-border);
+    border-radius: 999px;
+    color: var(--ac-text-muted);
+    background: var(--ac-surface-elevated);
+    font-variant-numeric: tabular-nums;
+}
+.ui-academic .academic-filter-bar { padding: 0 18px 14px; }
+.ui-academic .academic-level-meta { font-size: .8125rem; }
+.ui-academic .academic-subsection-heading h3 { font-size: 1rem; }
+.ui-academic .academic-subsection-heading p { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-academic .academic-competency-item { padding-block: 9px; font-size: .875rem; }
+.ui-academic .academic-catalog-section + .academic-catalog-section { border-color: var(--ac-border); }
+.ui-academic .academic-area-title small { color: var(--ac-text-muted); font-size: .78rem; }
+.ui-academic .academic-hours-value::before { background: var(--ac-accent); }
+
+.ui-section-screen .academic-table-card { border: 1px solid var(--ac-border); border-radius: 16px; background: var(--ac-surface); }
+.ui-section-screen .academic-table-heading { padding: 17px 20px; }
+.ui-section-screen .table-card-heading h2 { color: var(--ac-text); font-size: 1rem; }
+.ui-section-screen .table-card-heading p,
+.ui-section-screen .table-count { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-section-screen .academic-filter-bar label { flex: 1 1 150px; }
+.ui-section-screen .section-capacity { min-width: 120px; }
+.ui-section-screen .section-capacity > div { display: flex; justify-content: space-between; gap: 8px; color: var(--ac-text-muted); font-size: .75rem; }
+.ui-section-screen .section-capacity strong { color: var(--ac-text); }
+.ui-section-screen .section-capacity-track { display: block; height: 5px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--ac-accent-soft); }
+.ui-section-screen .section-capacity-track > span { display: block; height: 100%; border-radius: inherit; }
+.ui-section-screen .table-row-actions { flex-wrap: wrap; }
+.ui-section-screen .siagie-action-group { display: inline-flex; align-items: center; gap: 4px; }
+.ui-section-screen .siagie-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--ac-border);
+    border-radius: 999px;
+    color: var(--ac-accent);
+    background: var(--ac-accent-soft);
+    font-size: .72rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.ui-section-screen .siagie-action--csv { color: var(--ac-text-muted); background: var(--ac-surface-elevated); }
+.ui-section-screen .siagie-action:hover { border-color: var(--ac-accent); color: var(--ac-accent); }
+
+.ui-criteria-screen .scale-band { align-items: flex-start; padding: 18px; }
+.ui-criteria-screen .scale-band-heading h2 { color: var(--ac-text); font-size: 1rem; }
+.ui-criteria-screen .scale-band-heading p { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-criteria-screen .scale-band-icon { width: 42px; height: 42px; flex-basis: 42px; border: 0; border-radius: 50%; color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-criteria-screen .scale-grade-list { justify-content: flex-start; flex-wrap: wrap; }
+.ui-criteria-screen .scale-grade {
+    min-width: 135px;
+    border-color: var(--ac-border);
+    border-left: 3px solid var(--scale-color);
+    border-radius: 11px;
+    background: var(--ac-surface-elevated);
+}
+.ui-criteria-screen .scale-grade strong { color: var(--ac-text); font-size: 1rem; }
+.ui-criteria-screen .scale-grade span,
+.ui-criteria-screen .scale-grade small { color: var(--ac-text-muted); font-size: .75rem; }
+.ui-criteria-screen .criteria-filters { gap: 9px; }
+.ui-criteria-screen .area-chip,
+.ui-criteria-screen .period-chip { border-color: var(--ac-border); border-radius: 999px; color: var(--ac-text); background: var(--ac-surface-elevated); font-size: .78rem; }
+.ui-criteria-screen .weight-cell { color: var(--ac-accent); font-size: .875rem; }
+.ui-criteria-screen .competency-cell { max-width: 300px; white-space: normal; }
+
+.ui-grade-screen .grade-workspace,
+.ui-attendance-screen .attendance-workspace { gap: 16px; }
+.ui-grade-screen .grade-context-panel,
+.ui-attendance-screen .attendance-context-panel { padding: 19px; }
+.ui-grade-screen .grade-context-heading strong,
+.ui-attendance-screen .attendance-context-heading strong { color: var(--ac-text); font-size: .95rem; }
+.ui-grade-screen .grade-context-mark,
+.ui-attendance-screen .attendance-calendar-icon { width: 40px; height: 40px; border-radius: 50%; }
+.ui-grade-screen .grade-selectors,
+.ui-attendance-screen .attendance-selectors { gap: 14px; }
+.ui-grade-screen .grade-selectors .form-field,
+.ui-attendance-screen .attendance-selectors .form-field { font-size: .8125rem; }
+.ui-grade-screen .grade-selectors .form-field > span b { border-radius: 50%; color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-grade-screen .grade-grid-container { max-width: 100%; border-top: 1px solid var(--ac-border); }
+.ui-grade-screen .grade-grid { min-width: 920px; font-size: .8125rem; }
+.ui-grade-screen .grade-grid th,
+.ui-grade-screen .grade-grid td { padding: 10px; border-color: var(--ac-border); }
+.ui-grade-screen .grade-grid thead th { color: var(--ac-text-muted); background: var(--ac-surface-elevated); }
+.ui-grade-screen .grade-grid .student-heading,
+.ui-grade-screen .grade-grid .student-identity { background: var(--ac-surface); }
+.ui-grade-screen .grade-grid .student-identity strong,
+.ui-grade-screen .grade-grid .criterion-heading strong,
+.ui-grade-screen .grade-grid .conclusion-heading strong { color: var(--ac-text); font-size: .8125rem; }
+.ui-grade-screen .grade-grid .criterion-heading small,
+.ui-grade-screen .grade-grid .conclusion-heading small { color: var(--ac-text-muted); font-size: .7rem; }
+.ui-grade-screen .grade-grid .criterion-heading span,
+.ui-grade-screen .grade-grid .student-identity small { color: var(--ac-text-muted); font-size: .75rem; }
+.ui-grade-screen .grade-grid .conclusion-heading,
+.ui-grade-screen .grade-grid .grade-conclusion-cell { background: var(--ac-surface-elevated); }
+.ui-grade-screen .grade-cell {
+    width: 64px;
+    height: 40px;
+    border-color: var(--ac-border);
+    border-radius: 10px;
+    color: var(--ac-text);
+    background: var(--ac-surface-elevated);
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+}
+.ui-grade-screen .grade-cell:focus,
+.ui-grade-screen .conclusion-cell:focus { border-color: var(--ac-accent); box-shadow: 0 0 0 3px var(--ac-ring); }
+.ui-grade-screen .grade-cell.is-valid-grade { border-color: var(--ac-success); color: var(--ac-text); background: var(--ac-surface); }
+.ui-grade-screen .conclusion-cell { min-height: 52px; border-color: var(--ac-border); color: var(--ac-text); background: var(--ac-surface); font-size: .8125rem; }
+.ui-grade-screen .consolidated-grade { color: var(--ac-accent); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.ui-grade-screen .matrix-quickbar,
+.ui-grade-screen .grade-matrix-footer { border-color: var(--ac-border); color: var(--ac-text-muted); background: var(--ac-surface-elevated); font-size: .8125rem; }
+.ui-grade-screen .grade-matrix-footer { position: sticky; z-index: 3; bottom: 0; }
+.ui-grade-screen .matrix-state-badge { border-radius: 999px; font-size: .75rem; }
+.ui-grade-screen .matrix-state-open { color: var(--ac-success); background: color-mix(in srgb, var(--ac-success) 12%, var(--ac-surface)); }
+.ui-grade-screen .matrix-state-late { color: var(--ac-warning); background: color-mix(in srgb, var(--ac-warning) 12%, var(--ac-surface)); }
+.ui-grade-screen .matrix-state-locked { color: var(--ac-text-muted); background: var(--ac-surface-elevated); }
+.ui-grade-screen .scale-legend-chip { border-color: var(--ac-border); border-radius: 999px; color: var(--ac-text); background: var(--ac-surface-elevated); font-size: .78rem; }
+.ui-grade-screen .scale-legend-chip span,
+.ui-grade-screen .scale-legend-range { color: var(--ac-text-muted); }
+.ui-academic .ac-empty-state { padding: 35px 20px; }
+
+.ui-attendance-screen .attendance-plan-stamp { border-color: var(--ac-border); border-radius: 999px; color: var(--ac-text); background: var(--ac-surface-elevated); font-size: .8125rem; }
+.ui-attendance-screen .attendance-plan-stamp i { color: var(--ac-accent); }
+.ui-attendance-screen .attendance-scope-note { color: var(--ac-text-muted); font-size: .8rem; }
+.ui-attendance-screen .attendance-list-heading { padding: 18px 20px 14px; }
+.ui-attendance-screen .attendance-list-heading p { color: var(--ac-text-muted); font-size: .8125rem; }
+.ui-attendance-screen .attendance-legend,
+.ui-attendance-screen .attendance-live-summary { border-color: var(--ac-border); background: var(--ac-surface-elevated); }
+.ui-attendance-screen .attendance-legend > span { color: var(--ac-text-muted); font-size: .8rem; }
+.ui-attendance-screen .attendance-live-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--ac-border);
+}
+.ui-attendance-screen .attendance-live-summary > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border: 1px solid var(--ac-border);
+    border-radius: 999px;
+    color: var(--ac-text-muted);
+    background: var(--ac-surface);
+    font-size: .78rem;
+}
+.ui-attendance-screen .attendance-live-summary strong { color: var(--ac-text); font-size: .875rem; }
+.ui-attendance-screen .attendance-student-list { padding: 0 18px; }
+.ui-attendance-screen .attendance-student-row { grid-template-columns: 30px minmax(210px, 1fr) auto minmax(160px, .45fr); min-height: 70px; border-color: var(--ac-border); }
+.ui-attendance-screen .attendance-identity strong { color: var(--ac-text); font-size: .875rem; }
+.ui-attendance-screen .attendance-identity small,
+.ui-attendance-screen .attendance-order { color: var(--ac-text-muted); font-size: .75rem; }
+.ui-attendance-screen .attendance-avatar { border: 0; border-radius: 50%; color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-attendance-screen .attendance-pill {
+    min-height: 38px;
+    padding: 0 11px;
+    border-color: var(--ac-border);
+    color: var(--ac-text);
+    background: var(--ac-surface);
+    font-size: .78rem;
+}
+.ui-attendance-screen .attendance-pill.is-selected { border-color: var(--ac-accent); color: var(--ac-accent); background: var(--ac-accent-soft); }
+.ui-attendance-screen .attendance-observation { min-height: 38px; border-color: var(--ac-border); color: var(--ac-text); background: var(--ac-surface-elevated); font-size: .8125rem; }
+.ui-attendance-screen .attendance-footer { border-color: var(--ac-border); color: var(--ac-text-muted); background: var(--ac-surface-elevated); font-size: .8125rem; }
+
+@media (max-width: 991.98px) {
+    .ui-academic-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ui-section-screen .siagie-action span { display: none; }
+    .ui-section-screen .siagie-action { width: 34px; padding: 0; }
+    .ui-attendance-screen .attendance-student-row { grid-template-columns: 28px minmax(160px, 1fr) auto; }
+    .ui-attendance-screen .attendance-observation { grid-column: 2 / -1; }
+}
+
+@media (max-width: 767.98px) {
+    .ui-academic { gap: 14px; }
+    .ui-academic .ac-page-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .ui-academic .ac-page-header__actions { justify-content: flex-start; width: 100%; }
+    .ui-academic .app-primary-button,
+    .ui-academic .institutional-primary-button { width: 100%; }
+    .ui-academic-stat-grid { gap: 9px; }
+    .ui-academic-stat-grid .ac-stat-card { min-height: 74px; gap: 9px; padding: 11px; }
+    .ui-academic-stat-grid .ac-stat-card__icon { width: 32px; height: 32px; flex-basis: 32px; }
+    .ui-academic-stat-grid .ac-stat-card__value { font-size: .95rem; }
+    .ui-academic .records-toolbar { align-items: stretch; flex-direction: column; padding: 14px; }
+    .ui-academic .records-filter .form-select { width: 100%; }
+    .ui-academic .records-filter { align-items: stretch; }
+    .ui-academic .enrollment-filters,
+    .ui-academic .criteria-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .ui-academic .enrollment-filters label,
+    .ui-academic .criteria-filters label { min-width: 0; }
+    .ui-academic .records-datatable-top,
+    .ui-academic .records-datatable-bottom { align-items: flex-start; flex-direction: column; padding-inline: 12px; }
+    .ui-academic .record-modal .modal-body,
+    .ui-academic .institutional-modal-body { padding: 15px; }
+    .ui-academic .record-modal-footer { align-items: stretch; }
+    .ui-academic .modal-footnote { width: 100%; }
+    .ui-academic .academic-level-workspace { grid-template-columns: minmax(0, 1fr); }
+    .ui-academic .academic-level-tabs { position: static; display: flex; overflow-x: auto; }
+    .ui-academic .academic-level-tab { min-width: 138px; }
+    .ui-academic .academic-subsection-heading { align-items: flex-start; }
+    .ui-academic .academic-curriculum-panel { padding: 13px; }
+    .ui-criteria-screen .scale-band { padding: 14px; }
+    .ui-criteria-screen .scale-band-heading { min-width: 0; }
+    .ui-criteria-screen .scale-grade-list { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; }
+    .ui-criteria-screen .scale-grade { flex: 0 0 135px; }
+    .ui-grade-screen .grade-selectors,
+    .ui-attendance-screen .attendance-selectors { grid-template-columns: minmax(0, 1fr); }
+    .ui-grade-screen .grade-load-button,
+    .ui-attendance-screen .attendance-load-button { width: 100%; }
+    .ui-grade-screen .grade-matrix-heading,
+    .ui-attendance-screen .attendance-list-heading { align-items: flex-start; flex-direction: column; padding: 14px; }
+    .ui-grade-screen .grade-matrix-heading-actions,
+    .ui-attendance-screen .attendance-list-actions { justify-content: space-between; width: 100%; }
+    .ui-attendance-screen .attendance-student-list { padding-inline: 12px; }
+    .ui-attendance-screen .attendance-student-row { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 12px 0; }
+    .ui-attendance-screen .attendance-order { grid-column: 1; grid-row: 1 / span 3; }
+    .ui-attendance-screen .attendance-identity { grid-column: 2; grid-row: 1; }
+    .ui-attendance-screen .attendance-status-pills { grid-column: 2; grid-row: 2; flex-wrap: wrap; }
+    .ui-attendance-screen .attendance-pill { flex: 1 1 calc(50% - 5px); justify-content: center; }
+    .ui-attendance-screen .attendance-observation { grid-column: 2; grid-row: 3; }
+}
+
+@media (max-width: 420px) {
+    .ui-academic-stat-grid .ac-stat-card { align-items: flex-start; flex-direction: column; }
+    .ui-academic-stat-grid .ac-stat-card__value { font-size: .9rem; }
+    .ui-attendance-screen .attendance-live-summary { gap: 6px; padding: 9px 12px; }
+    .ui-attendance-screen .attendance-live-summary > span { flex: 1 1 calc(50% - 5px); justify-content: space-between; }
+    .ui-section-screen .table-row-actions { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-academic *,
+    .ui-academic *::before,
+    .ui-academic *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

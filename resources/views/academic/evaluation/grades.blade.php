@@ -3,14 +3,10 @@
 @section('title', 'Registro de calificaciones')
 
 @section('content')
-    <div class="module-heading">
-        <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> ACADÉMICA <span class="eyebrow-dot">·</span> AÑO {{ $current_year }}</div>
-            <h1>Registro de <span class="heading-ampersand">calificaciones</span></h1>
-            <p>Una grilla ágil y segura para acompañar el progreso de cada competencia.</p>
-        </div>
-        <div class="grade-keyboard-hint"><span><kbd>Enter</kbd> ↓</span><span><kbd>Tab</kbd> →</span><span><kbd>Ctrl</kbd> + <kbd>V</kbd> pegar desde Excel</span></div>
-    </div>
+    <div class="ui-academic ui-grade-screen">
+    <x-ui.page-header title="Registro de calificaciones" :description="'Una grilla ágil y segura para acompañar el progreso de cada competencia · año '.$current_year.'.'" eyebrow="Académica · Evaluación">
+        <x-slot:actions><div class="grade-keyboard-hint"><span><kbd>Enter</kbd> ↓</span><span><kbd>Tab</kbd> →</span><span><kbd>Ctrl</kbd> + <kbd>V</kbd> pegar desde Excel</span></div></x-slot:actions>
+    </x-ui.page-header>
 
     <section class="grade-workspace" data-grade-workspace data-assignments-url="{{ $assignmentsUrl }}" data-matrix-url="{{ $matrixUrl }}" data-save-url="{{ $saveUrl }}">
         <div class="grade-context-panel">
@@ -37,12 +33,14 @@
             <footer class="grade-matrix-footer"><span><i class="fa-solid fa-circle-info"></i> Los cambios se consolidan por competencia al guardar.</span><button type="button" class="btn btn-primary app-primary-button" data-grade-save disabled><i class="fa-solid fa-cloud-arrow-up me-2"></i>Guardar calificaciones</button></footer>
         </div>
 
-        <div class="grade-empty-state" data-grade-empty>
-            <span class="grade-empty-art"><i class="fa-solid fa-table-cells-large"></i><i class="fa-solid fa-arrow-pointer"></i></span>
-            <span class="section-kicker">LISTO PARA EMPEZAR</span><h2>Elige periodo, sección y curso</h2><p>La grilla mostrará a estudiantes matriculados, criterios de evaluación y conclusiones por competencia.</p>
-        </div>
+        <x-ui.empty-state title="Elige periodo, sección y curso" description="La grilla mostrará a estudiantes matriculados, criterios de evaluación y conclusiones por competencia." icon="fa-solid fa-table-cells-large" class="grade-empty-state" data-grade-empty />
     </section>
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('js/evaluation/grades.js') }}" defer></script>

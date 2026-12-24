@@ -17,6 +17,9 @@
         const studentStates = {
             activo: 'Activo', retirado: 'Retirado', trasladado: 'Trasladado', egresado: 'Egresado',
         };
+        const studentStatusVariants = {
+            activo: 'success', retirado: 'neutral', trasladado: 'warning', egresado: 'info',
+        };
         const table = window.jQuery?.fn?.DataTable
             ? window.AppCore.initDataTable(tableElement, {
                 serverSide: true,
@@ -28,7 +31,7 @@
                 columns: [
                     { data: null, render: (_value, type, row) => {
                         if (type !== 'display') return row.nombres;
-                        return `<div class="person-cell"><span class="person-avatar">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.nombres)}</strong><small>${row.edad === null ? 'Edad no registrada' : `${escapeHtml(row.edad)} años`} · ${escapeHtml(row.sexo)}</small><small>${escapeHtml(row.tipo_documento)} ${escapeHtml(row.numero_documento)} · SIAGIE ${escapeHtml(row.codigo_siagie)}</small></span></div>`;
+                        return `<div class="person-cell"><span class="person-avatar rounded-circle">${escapeHtml(row.iniciales)}</span><span><strong>${escapeHtml(row.nombres)}</strong><small>${row.edad === null ? 'Edad no registrada' : `${escapeHtml(row.edad)} años`} · ${escapeHtml(row.sexo)}</small><small>${escapeHtml(row.tipo_documento)} <span class="tabular-nums">${escapeHtml(row.numero_documento)}</span> · SIAGIE <span class="tabular-nums">${escapeHtml(row.codigo_siagie)}</span></small></span></div>`;
                     } },
                     { data: 'apoderados_count', render: (value, type) => type === 'display'
                         ? `<span class="family-count"><i class="fa-solid fa-user-group"></i>${escapeHtml(value)} apoderado(s)</span>` : value },
@@ -39,7 +42,7 @@
                             : '<span class="cell-muted">Sin matrícula para el año activo</span>';
                     } },
                     { data: 'estado', render: (value, type) => type === 'display'
-                        ? `<span class="status-badge status-${escapeHtml(value)}"><i class="fa-solid fa-circle"></i>${escapeHtml(studentStates[value] ?? value)}</span>` : value },
+                        ? `<span class="ac-badge ac-badge--${studentStatusVariants[value] ?? 'neutral'}">${escapeHtml(studentStates[value] ?? value)}</span>` : value },
                     { data: null, orderable: false, searchable: false, render: (_value, type, row) => type === 'display'
                         ? `<div class="row-actions"><button class="table-action" type="button" title="Editar ficha" aria-label="Editar ficha" data-student-edit data-endpoint="/administracion/estudiantes/${row.id}"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action action-danger" type="button" title="Archivar ficha" aria-label="Archivar ficha" data-student-delete data-endpoint="/administracion/estudiantes/${row.id}" data-name="${escapeHtml(row.nombres)}"><i class="fa-regular fa-trash-can"></i></button></div>` : '' },
                 ],

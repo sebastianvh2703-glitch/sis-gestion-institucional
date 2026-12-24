@@ -9,21 +9,16 @@
         $meshByGrade = $meshes->groupBy('grado_id');
         $assignmentCount = $meshes->sum(fn ($mesh) => $mesh->asignaciones->count());
     @endphp
-    <div class="academic-page" data-academic-curriculum data-resource-base="{{ $resourceBase }}">
-        <header class="institutional-page-header academic-page-header">
-            <div>
-                <div class="eyebrow"><span class="eyebrow-line"></span> ACADÉMICA <span class="eyebrow-dot">·</span> CURRÍCULO NACIONAL</div>
-                <h1>Currículo y cuadro de horas</h1>
-                <p class="heading-subtitle">Administra las áreas, competencias y horas lectivas de <strong>{{ $sede?->nombre ?? 'la sede activa' }}</strong> para <strong>{{ $anio_escolar?->anio ?? 'el año activo' }}</strong>.</p>
-            </div>
-            <button class="btn btn-primary institutional-primary-button" type="button" data-assignment-create><i class="fa-solid fa-plus"></i><span>Asignar docente</span></button>
-        </header>
+    <div class="academic-page ui-academic ui-curriculum-screen" data-academic-curriculum data-resource-base="{{ $resourceBase }}">
+        <x-ui.page-header title="Currículo y cuadro de horas" :description="'Administra áreas, competencias y horas lectivas de '.($sede?->nombre ?? 'la sede activa').' para '.($anio_escolar?->anio ?? 'el año activo').'.'" eyebrow="Académica · Currículo nacional">
+            <x-slot:actions><button class="btn btn-primary institutional-primary-button" type="button" data-assignment-create><i class="fa-solid fa-plus"></i><span>Asignar docente</span></button></x-slot:actions>
+        </x-ui.page-header>
 
-        <section class="institutional-stat-grid academic-stat-grid" aria-label="Resumen curricular">
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-indigo"><i class="fa-solid fa-book-open"></i></span><div><small>ÁREAS CURRICULARES</small><strong data-stat="area">{{ $areaCount }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-emerald"><i class="fa-solid fa-bullseye"></i></span><div><small>COMPETENCIAS BASE</small><strong data-stat="competency">{{ $competencyCount }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-amber"><i class="fa-regular fa-clock"></i></span><div><small>CURSOS EN MALLA</small><strong data-stat="mesh">{{ $meshes->count() }}</strong></div></article>
-            <article class="institutional-stat-card"><span class="stat-card-icon tone-slate"><i class="fa-solid fa-chalkboard-user"></i></span><div><small>DOCENTES ASIGNADOS</small><strong data-stat="assignment">{{ $assignmentCount }}</strong></div></article>
+        <section class="ui-academic-stat-grid" aria-label="Resumen curricular">
+            <x-ui.stat-card label="Áreas curriculares" :value="$areaCount" icon="fa-solid fa-book-open" :value-attributes="['data-stat' => 'area']" />
+            <x-ui.stat-card label="Competencias base" :value="$competencyCount" icon="fa-solid fa-bullseye" :value-attributes="['data-stat' => 'competency']" />
+            <x-ui.stat-card label="Cursos en malla" :value="$meshes->count()" icon="fa-regular fa-clock" :value-attributes="['data-stat' => 'mesh']" />
+            <x-ui.stat-card label="Docentes asignados" :value="$assignmentCount" icon="fa-solid fa-chalkboard-user" :value-attributes="['data-stat' => 'assignment']" />
         </section>
 
         <section class="academic-level-workspace academic-curriculum-workspace">
@@ -71,6 +66,7 @@
                                 <div><span class="section-kicker">PLANIFICACIÓN  {{ $anio_escolar?->anio }}</span><h3>Malla y asignación docente</h3><p>Las horas y ponderaciones se configuran por grado y área curricular.</p></div>
                                 <button class="btn btn-sm btn-primary" type="button" data-mesh-create="{{ $level->id }}"><i class="fa-solid fa-plus"></i> Agregar curso</button>
                             </div>
+                            <x-ui.table-shell density="compact" class="academic-inner-table-shell">
                             <div class="table-responsive institutional-table-wrap academic-inner-table-wrap">
                                 <table class="table align-middle institutional-table academic-mesh-table">
                                     <thead><tr><th>Grado</th><th>Área</th><th>Horas / semana</th><th>Peso</th><th>Promedio</th><th class="text-end">Acciones</th></tr></thead>
@@ -86,10 +82,12 @@
                                     </tbody>
                                 </table>
                             </div>
+                            </x-ui.table-shell>
                         </section>
 
                         <section class="academic-catalog-section academic-assignment-section">
                             <div class="academic-subsection-heading"><div><span class="section-kicker">CUADRO DE HORAS</span><h3>Docentes asignados</h3><p>Los cursos asignados deben corresponder al grado de la sección.</p></div></div>
+                            <x-ui.table-shell density="compact" class="academic-inner-table-shell">
                             <div class="table-responsive institutional-table-wrap academic-inner-table-wrap">
                                 <table class="table align-middle institutional-table academic-assignment-table">
                                     <thead><tr><th>Sección</th><th>Grado / área</th><th>Docente</th><th>Vigencia</th><th>Rol</th><th class="text-end">Acciones</th></tr></thead>
@@ -99,7 +97,7 @@
                                                 <tr data-assignment-row="{{ $assignment->id }}" data-level-id="{{ $level->id }}" data-section-id="{{ $assignment->seccion_id }}" data-mesh-id="{{ $assignment->malla_curricular_id }}">
                                                     <td><span class="table-primary-copy">{{ $assignment->seccion->nombre ?? '—' }}</span></td><td>{{ $mesh->grado->nombre }} · {{ $mesh->area->nombre }}</td>
                                                     <td>{{ $assignment->docente->user->name ?? 'Docente' }}</td><td>{{ $assignment->fecha_inicio?->format('d/m/Y') }}{{ $assignment->fecha_fin ? ' – '.$assignment->fecha_fin->format('d/m/Y') : ' – vigente' }}</td>
-                                                    <td><span class="badge academic-assignment-role {{ $assignment->es_titular ? 'text-bg-primary-subtle' : 'text-bg-secondary-subtle' }}">{{ $assignment->es_titular ? 'Titular' : 'Apoyo' }}</span></td>
+                                                    <td><x-ui.badge variant="{{ $assignment->es_titular ? 'info' : 'neutral' }}" class="academic-assignment-role">{{ $assignment->es_titular ? 'Titular' : 'Apoyo' }}</x-ui.badge></td>
                                                     <td class="text-end"><div class="table-row-actions justify-content-end"><button class="table-action-button" type="button" data-assignment-edit="{{ $assignment->id }}" title="Editar asignación"><i class="fa-regular fa-pen-to-square"></i></button><button class="table-action-button action-danger" type="button" data-assignment-delete="{{ $assignment->id }}" data-assignment-name="{{ $mesh->grado->nombre }} · {{ $mesh->area->nombre }}" title="Retirar asignación"><i class="fa-regular fa-trash-can"></i></button></div></td>
                                                 </tr>
                                             @endforeach
@@ -107,6 +105,7 @@
                                     </tbody>
                                 </table>
                             </div>
+                            </x-ui.table-shell>
                         </section>
                     </article>
                 @endforeach
@@ -163,5 +162,13 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('vendor/jquery/3.7.1/jquery.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net/2.3.8/js/dataTables.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/datatables.net-bs5/2.3.8/js/dataTables.bootstrap5.min.js') }}" defer></script>
     <script src="{{ asset('js/academic/curriculum.js') }}" defer></script>
+@endpush
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-academic.css') }}">
 @endpush
