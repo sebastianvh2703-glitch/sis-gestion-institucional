@@ -25,18 +25,22 @@
         style: 'currency', currency: 'PEN', minimumFractionDigits: 2, maximumFractionDigits: 2,
     }).format(numeric(value));
     const percent = (value) => `${numeric(value).toLocaleString('es-PE', { maximumFractionDigits: 1 })}%`;
-    const rootStyle = () => window.getComputedStyle(document.documentElement);
     const themeColors = () => {
         const tokens = window.AppCore?.getThemeTokens?.();
-        const style = rootStyle();
-        const rgb = style.getPropertyValue('--app-accent-rgb').trim() || '11, 93, 96';
+        const style = window.getComputedStyle(document.documentElement);
+        const read = (name, token, fallback) => tokens?.[name] || style.getPropertyValue(token).trim() || fallback;
         return {
-            accent: tokens?.accent || style.getPropertyValue('--app-accent').trim() || '#0b5d60',
-            accentRgb: rgb,
-            ink: tokens?.text || style.getPropertyValue('--bs-body-color').trim() || '#172b2e',
-            muted: tokens?.textMuted || style.getPropertyValue('--muted').trim() || '#51666a',
-            grid: tokens?.border || style.getPropertyValue('--bs-border-color').trim() || '#d9e3e4',
-            surface: tokens?.background || style.getPropertyValue('--bs-body-bg').trim() || '#f3f7f7',
+            accent: read('accent', '--ac-accent', '#0b5d60'),
+            accentSoft: read('accentSoft', '--ac-accent-soft', '#e9f1f1'),
+            success: read('success', '--ac-success', '#287350'),
+            warning: read('warning', '--ac-warning', '#8a5a00'),
+            danger: read('danger', '--ac-danger', '#b42318'),
+            info: read('info', '--ac-info', '#236b87'),
+            text: read('text', '--ac-text', '#172b2e'),
+            textMuted: read('textMuted', '--ac-text-muted', '#51666a'),
+            border: read('border', '--ac-border', '#d9e3e4'),
+            surface: read('surface', '--ac-surface', '#ffffff'),
+            surfaceElevated: read('surfaceElevated', '--ac-surface-elevated', '#ffffff'),
         };
     };
 
@@ -104,18 +108,36 @@
             responsive: true,
             maintainAspectRatio: false,
             animation: { duration: 420 },
+            color: colors.text,
             plugins: {
-                legend: { display: false },
+                legend: { display: false, labels: { color: colors.textMuted } },
+                title: { color: colors.text },
                 tooltip: {
-                    backgroundColor: document.documentElement.dataset.mode === 'dark' ? colors.surface : colors.ink,
-                    titleColor: '#fff', bodyColor: '#fff', padding: 11, cornerRadius: 8,
+                    backgroundColor: colors.surfaceElevated,
+                    titleColor: colors.text,
+                    bodyColor: colors.text,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    padding: 11,
+                    cornerRadius: 10,
                 },
             },
             scales: type === 'doughnut' ? {} : {
-                x: { grid: { display: false }, ticks: { color: colors.muted, font: { family: 'Manrope', size: 10 } } },
-                y: { beginAtZero: true, grid: { color: colors.grid }, ticks: { color: colors.muted, font: { family: 'Manrope', size: 10 }, precision: 0 } },
+                x: { border: { color: colors.border }, grid: { display: false }, ticks: { color: colors.textMuted, font: { family: 'Manrope', size: 11 } } },
+                y: { beginAtZero: true, border: { color: colors.border }, grid: { color: colors.border }, ticks: { color: colors.textMuted, font: { family: 'Manrope', size: 11 }, precision: 0 } },
             },
         };
+        const plugins = { ...defaults.plugins, ...(options.plugins ?? {}) };
+        if (options.plugins?.tooltip) {
+            plugins.tooltip = {
+                ...defaults.plugins.tooltip,
+                ...options.plugins.tooltip,
+                callbacks: {
+                    ...(defaults.plugins.tooltip.callbacks ?? {}),
+                    ...(options.plugins.tooltip.callbacks ?? {}),
+                },
+            };
+        }
         const scales = { ...defaults.scales };
         Object.entries(options.scales ?? {}).forEach(([axis, axisOptions]) => {
             const base = scales[axis] ?? {};
@@ -129,7 +151,7 @@
         const chart = new window.Chart(canvas, {
             type,
             data,
-            options: { ...defaults, ...options, plugins: { ...defaults.plugins, ...(options.plugins ?? {}) }, scales },
+            options: { ...defaults, ...options, plugins, scales },
         });
         charts.set(key, chart);
     };
@@ -181,7 +203,7 @@
         const distribution = data.distribution ?? [];
         const labels = distribution.map((item) => item.label);
         const values = distribution.map((item) => numeric(item.count));
-        const palette = [colors.accent, '#198754', '#e1a32b', '#dc5b50', '#94a3b8'];
+        const palette = [colors.accent, colors.success, colors.warning, colors.danger, colors.info];
         buildChart('academic-distribution', 'academicDistributionChart', 'doughnut', {
             labels, datasets: [{ data: values, backgroundColor: palette, borderColor: colors.surface, borderWidth: 4, hoverOffset: 5 }],
         }, { cutout: '72%', plugins: { tooltip: { callbacks: { label: (context) => ` ${context.label}: ${context.raw}` } } } });
@@ -193,14 +215,15 @@
             datasets: [{
                 label: 'En inicio / menor a 11',
                 data: evolution.map((item) => numeric(item.critical_rate)),
-                borderColor: '#d65d52', backgroundColor: 'rgba(214, 93, 82, .12)', fill: true, tension: .34,
-                pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: '#d65d52', borderWidth: 2.5,
+                borderColor: colors.danger, backgroundColor: colors.accentSoft, fill: true, tension: .34,
+                pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: colors.danger,
+                pointBorderColor: colors.surface, borderWidth: 2.5,
             }],
         }, { scales: { y: { max: 100, ticks: { callback: (value) => `${value}%` } } } });
         fillTable('critical-areas', data.critical_areas ?? [], [
             { value: (row) => `${row.level} · ${row.area}` },
-            { value: (row) => percent(row.critical_rate), className: 'analytics-cell-rate' },
-            { value: (row) => `${row.critical} / ${row.total}` },
+            { value: (row) => percent(row.critical_rate), className: 'analytics-cell-rate tabular-nums' },
+            { value: (row) => `${row.critical} / ${row.total}`, className: 'tabular-nums' },
         ]);
         page.querySelector('[data-count="critical-areas"]').textContent = `${(data.critical_areas ?? []).length} áreas`;
         page.querySelector('[data-kpi="academic-results"]').textContent = numeric(data.results_count).toLocaleString('es-PE');
@@ -213,18 +236,18 @@
         buildChart('attendance-monthly', 'attendanceMonthlyChart', 'bar', {
             labels: monthly.map((item) => item.month),
             datasets: [
-                { label: 'Presentes', data: monthly.map((item) => numeric(item.present)), backgroundColor: colors.accent, borderRadius: 5 },
-                { label: 'Tardanzas', data: monthly.map((item) => numeric(item.late)), backgroundColor: '#e1a32b', borderRadius: 5 },
-                { label: 'Faltas injustificadas', data: monthly.map((item) => numeric(item.unjustified_absence)), backgroundColor: '#dc5b50', borderRadius: 5 },
+                { label: 'Presentes', data: monthly.map((item) => numeric(item.present)), backgroundColor: colors.success, borderRadius: 5 },
+                { label: 'Tardanzas', data: monthly.map((item) => numeric(item.late)), backgroundColor: colors.warning, borderRadius: 5 },
+                { label: 'Faltas injustificadas', data: monthly.map((item) => numeric(item.unjustified_absence)), backgroundColor: colors.danger, borderRadius: 5 },
             ],
         }, { scales: { x: { stacked: true }, y: { stacked: true } } });
-        paintLegend('[data-legend="attendance"]', ['Presentes', 'Tardanzas', 'Faltas injustificadas'], [colors.accent, '#e1a32b', '#dc5b50']);
+        paintLegend('[data-legend="attendance"]', ['Presentes', 'Tardanzas', 'Faltas injustificadas'], [colors.success, colors.warning, colors.danger]);
         const sections = data.sections ?? [];
         fillTable('attendance-sections', sections, [
             { value: (row) => `${row.level} · ${row.grade}` },
             { value: (row) => row.section },
-            { value: (row) => `${row.unjustified_absences} / ${row.total}` },
-            { value: (row) => percent(row.absence_rate), className: 'analytics-cell-rate' },
+            { value: (row) => `${row.unjustified_absences} / ${row.total}`, className: 'tabular-nums' },
+            { value: (row) => percent(row.absence_rate), className: 'analytics-cell-rate tabular-nums' },
         ]);
         page.querySelector('[data-kpi="attendance-rate"]').textContent = percent(summary.present_rate);
     };
@@ -239,20 +262,20 @@
             labels: ['Proyectado', 'Recaudado', 'Vencido'],
             datasets: [{
                 data: [numeric(summary.projected), numeric(summary.collected), numeric(summary.overdue)],
-                backgroundColor: [colors.accent, '#198754', '#dc5b50'], borderRadius: 6, maxBarThickness: 54,
+                backgroundColor: [colors.accent, colors.success, colors.danger], borderRadius: 6, maxBarThickness: 54,
             }],
         }, { plugins: { tooltip: { callbacks: { label: (context) => ` ${currency(context.raw)}` } } }, scales: { y: { ticks: { callback: (value) => currency(value) } } } });
         const aging = data.aging ?? [];
         buildChart('finance-aging', 'financeAgingChart', 'bar', {
             labels: aging.map((item) => item.bucket),
-            datasets: [{ data: aging.map((item) => numeric(item.amount)), backgroundColor: ['#a6b4fa', colors.accent, '#e1a32b', '#dc5b50'], borderRadius: 6, maxBarThickness: 38 }],
+            datasets: [{ data: aging.map((item) => numeric(item.amount)), backgroundColor: [colors.info, colors.accent, colors.warning, colors.danger], borderRadius: 6, maxBarThickness: 38 }],
         }, { indexAxis: 'y', plugins: { tooltip: { callbacks: { label: (context) => ` ${currency(context.raw)}` } } }, scales: { x: { ticks: { callback: (value) => currency(value) } }, y: { grid: { display: false } } } });
         const levels = data.by_level ?? [];
         fillTable('finance-levels', levels, [
             { value: (row) => `${row.level} · ${row.grade}` },
-            { value: (row) => `${row.overdue} / ${row.issued}` },
-            { value: (row) => currency(row.balance) },
-            { value: (row) => percent(row.delinquency_rate), className: 'analytics-cell-rate' },
+            { value: (row) => `${row.overdue} / ${row.issued}`, className: 'tabular-nums' },
+            { value: (row) => currency(row.balance), className: 'tabular-nums' },
+            { value: (row) => percent(row.delinquency_rate), className: 'analytics-cell-rate tabular-nums' },
         ]);
         page.querySelector('[data-count="finance-levels"]').textContent = `${levels.length} grados`;
         page.querySelector('[data-kpi="collected"]').textContent = currency(summary.collected);
@@ -263,9 +286,9 @@
         fillTable('occupancy', occupancy, [
             { value: (row) => `${row.level} · ${row.grade}` },
             { value: (row) => row.section },
-            { value: (row) => row.occupied },
-            { value: (row) => row.vacancies, className: 'analytics-cell-rate' },
-            { value: (row) => row.capacity },
+            { value: (row) => row.occupied, className: 'tabular-nums' },
+            { value: (row) => row.vacancies, className: 'analytics-cell-rate tabular-nums' },
+            { value: (row) => row.capacity, className: 'tabular-nums' },
         ]);
         page.querySelector('[data-count="occupancy"]').textContent = `${occupancy.length} secciones`;
         const vacancies = occupancy.reduce((total, row) => total + numeric(row.vacancies), 0);
@@ -302,12 +325,12 @@
         renderAttendance(payload.attendance ?? {});
         renderFinance(payload.finance ?? {});
         renderCommitment(payload.commitment ?? {});
-        page.querySelector('[data-kpi-note="academic"]').textContent = `${payload.filters.anio} · ${payload.filters.periodo_id ? 'período seleccionado' : 'año escolar'}`;
+        page.querySelector('[data-kpi-note="academic"]').textContent = `${payload.filters.anio ?? 'Sin año escolar'} · ${payload.filters.periodo_id ? 'período seleccionado' : 'año escolar'}`;
         page.querySelector('[data-kpi-note="attendance"]').textContent = `${payload.attendance?.summary?.unjustified_absence ?? 0} faltas injustificadas`;
         page.querySelector('[data-kpi-note="finance"]').textContent = `${payload.finance?.summary?.overdue_count ?? 0} cuotas vencidas`;
         page.querySelector('[data-kpi-note="capacity"]').textContent = `${(payload.commitment?.occupancy ?? []).length} secciones en el filtro`;
         page.querySelector('[data-analytics-updated]').textContent = `Actualizado ${new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' }).format(new Date())}`;
-        setStatus(`Vista de ${payload.filters.anio}${payload.filters.periodo_id ? ` · ${payload.filters.periodo_id}` : ''} actualizada`, 'ready');
+        setStatus(`Vista de ${payload.filters.anio ?? 'sin año escolar'}${payload.filters.periodo_id ? ` · ${payload.filters.periodo_id}` : ''} actualizada`, 'ready');
     };
 
     const load = async () => {

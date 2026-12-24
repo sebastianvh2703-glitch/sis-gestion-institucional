@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="{{ asset('vendor/sweetalert2/11.26.28/sweetalert2.min.css') }}">
     <meta name="datatable-language-url" content="{{ asset('vendor/datatables.net-plugins/2.3.8/i18n/es-ES.json') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @if(request()->routeIs('dashboard', 'portal.*'))
+        <link rel="stylesheet" href="{{ asset('css/dashboard-portal.css') }}">
+    @endif
     @stack('styles')
 </head>
 <body class="app-shell">
