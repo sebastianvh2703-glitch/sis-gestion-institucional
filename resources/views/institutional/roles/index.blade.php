@@ -4,14 +4,9 @@
 
 @section('content')
     <div class="institutional-module" data-roles-module data-resource-base="{{ $resourceBase }}" data-initial-role="{{ $roles->first()?->id }}">
-        <header class="institutional-page-header">
-            <div>
-                <div class="eyebrow"><span class="eyebrow-line"></span> INSTITUCIONAL <span class="eyebrow-dot">·</span> CONTROL DE ACCESO</div>
-                <h1>Roles y permisos</h1>
-                <p class="heading-subtitle">Define qué módulos puede consultar y operar cada perfil de {{ $institucion?->nombre_comercial ?? 'la institución' }}.</p>
-            </div>
-            <div class="role-security-note"><i class="fa-solid fa-shield-halved"></i><span>Los cambios afectan solo a esta institución.</span></div>
-        </header>
+        <x-ui.page-header title="Roles y permisos" description="Define qué módulos puede consultar y operar cada perfil de {{ $institucion?->nombre_comercial ?? 'la institución' }}." eyebrow="Institucional · Control de acceso">
+            <x-slot:actions><div class="role-security-note"><i class="fa-solid fa-shield-halved"></i><span>Los cambios afectan solo a esta institución.</span></div></x-slot:actions>
+        </x-ui.page-header>
 
         <section class="role-workspace">
             <aside class="institutional-card role-list-card">
@@ -29,9 +24,9 @@
             </aside>
 
             <section class="institutional-card role-permission-card" aria-live="polite">
-                <div class="role-editor-heading"><div><span class="section-kicker">MATRIZ DE ACCESO</span><h2 data-role-title>Selecciona un rol</h2><p data-role-description>Los permisos se agrupan por módulos.</p></div><span class="badge text-bg-primary-subtle" data-role-badge>BASE</span></div>
-                <div class="role-permission-groups" data-permission-groups><div class="role-empty-state"><i class="fa-solid fa-shield-halved"></i><span>Elige un perfil para cargar su matriz de permisos.</span></div></div>
-                <div class="role-editor-footer"><span class="role-change-note"><i class="fa-regular fa-circle-info"></i> Cada módulo separa lectura de acciones de gestión.</span><button class="btn btn-primary institutional-save-button" type="button" data-role-save disabled><i class="fa-solid fa-check"></i><span>Guardar permisos</span></button></div>
+                <div class="role-editor-heading"><div><span class="section-kicker">MATRIZ DE ACCESO</span><h2 data-role-title>Selecciona un rol</h2><p data-role-description>Los permisos se agrupan por módulos.</p></div><x-ui.badge variant="info" data-role-badge>Base institucional</x-ui.badge></div>
+                <div class="role-permission-groups" data-permission-groups><x-ui.empty-state class="role-empty-state" title="Selecciona un perfil" description="Elige un rol para cargar y administrar su matriz de permisos." icon="fa-solid fa-shield-halved" /></div>
+                <div class="role-editor-footer"><span class="role-change-note"><i class="fa-regular fa-circle-info"></i> Cada módulo separa lectura de acciones de gestión.</span><span class="role-save-status" data-role-save-status aria-live="polite">Sin cambios pendientes</span><button class="btn btn-primary institutional-save-button" type="button" data-role-save disabled><i class="fa-solid fa-check"></i><span>Guardar permisos</span></button></div>
             </section>
         </section>
     </div>
