@@ -117,7 +117,7 @@
             sendButton.disabled = !active;
             if (stateBadge) {
                 stateBadge.textContent = active ? 'Activa' : (state === 'bloqueada_por_direccion' ? 'Bloqueada' : 'Archivada');
-                stateBadge.className = `badge rounded-pill ${active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`;
+                stateBadge.className = `ac-badge ac-badge--${active ? 'success' : 'neutral'}`;
             }
             if (blockButton) blockButton.hidden = state === 'bloqueada_por_direccion';
         };

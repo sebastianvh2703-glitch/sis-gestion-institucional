@@ -3,13 +3,15 @@
 @section('title', 'Comprobantes y egresos')
 
 @section('content')
-    <div class="module-heading treasury-heading">
-        <div><div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATIVA <span class="eyebrow-dot">·</span> TESORERÍA</div><h1>Comprobantes <span class="heading-ampersand">y movimientos</span></h1><p>Consulta documentos emitidos, egresos por caja y cierres de la sede.</p></div>
-        <div class="treasury-expense-action">
-            <button class="btn btn-primary app-primary-button" type="button" data-open-expense @disabled(!$openCashbox) @if(!$openCashbox) aria-describedby="expense-cashbox-note" title="Abre una caja de la sede activa para registrar egresos." @endif><i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Registrar egreso</button>
-            @unless($openCashbox)<small id="expense-cashbox-note" class="form-text">Abre una caja en Caja y cobranza para habilitar el registro de egresos.</small>@endunless
-        </div>
-    </div>
+    <div class="ui-treasury-social ui-ts-movements">
+        <x-ui.page-header title="Comprobantes y movimientos" description="Consulta documentos emitidos, egresos por caja y cierres de la sede." eyebrow="Administrativa · Tesorería" class="treasury-heading">
+            <x-slot:actions>
+                <div class="treasury-expense-action">
+                    <button class="btn btn-primary app-primary-button" type="button" data-open-expense @disabled(!$openCashbox) @if(!$openCashbox) aria-describedby="expense-cashbox-note" title="Abre una caja de la sede activa para registrar egresos." @endif><i class="fa-solid fa-arrow-up-from-bracket me-2"></i>Registrar egreso</button>
+                    @unless($openCashbox)<small id="expense-cashbox-note" class="form-text">Abre una caja en Caja y cobranza para habilitar el registro de egresos.</small>@endunless
+                </div>
+            </x-slot:actions>
+        </x-ui.page-header>
 
     <section class="records-panel treasury-movements-panel" data-movements-workspace data-expense-url="{{ $expenseUrl }}" data-receipts-source="{{ $receiptsDataUrl }}" data-expenses-source="{{ $expensesDataUrl }}">
         <form class="treasury-filters" method="GET" action="{{ route('treasury.movements.index') }}" data-treasury-filters>
@@ -29,21 +31,21 @@
 
         <div class="tab-content treasury-tab-content">
             <div class="tab-pane fade show active" id="tabReceipts" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryReceiptsTable"><thead><tr><th>Comprobante</th><th>Pagador</th><th>Estudiante / concepto</th><th class="text-end">Total</th><th>Estado SUNAT</th><th class="text-end">Acciones</th></tr></thead><tbody></tbody></table></div>
+                <x-ui.table-shell><div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryReceiptsTable"><thead><tr><th>Comprobante</th><th>Pagador</th><th>Estudiante / concepto</th><th class="text-end">Total</th><th>Estado SUNAT</th><th class="text-end">Acciones</th></tr></thead><tbody></tbody></table></div></x-ui.table-shell>
             </div>
             <div class="tab-pane fade" id="tabExpenses" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryExpensesTable"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Documento</th><th>Caja</th><th class="text-end">Monto</th><th>Registrado por</th></tr></thead><tbody></tbody></table></div>
+                <x-ui.table-shell density="compact"><div class="table-responsive records-table-wrap"><table class="table records-table align-middle" id="treasuryExpensesTable"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th>Documento</th><th>Caja</th><th class="text-end">Monto</th><th>Registrado por</th></tr></thead><tbody></tbody></table></div></x-ui.table-shell>
             </div>
             <div class="tab-pane fade" id="tabCash" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Caja</th><th>Sede</th><th>Cajero</th><th>Apertura</th><th>Cierre</th><th class="text-end">Sistema</th><th class="text-end">Declarado</th><th>Estado</th></tr></thead><tbody>
-                    @foreach($cajas as $cashbox)<tr><td>#{{ $cashbox->id }}</td><td>{{ $cashbox->sede?->nombre ?? $sede?->nombre }}</td><td>{{ $cashbox->cajero?->name ?? '—' }}</td><td>{{ $cashbox->fecha_apertura?->format('d/m/Y H:i') }}</td><td>{{ $cashbox->fecha_cierre?->format('d/m/Y H:i') ?? '—' }}</td><td class="text-end text-nowrap tabular-nums">{{ $cashbox->monto_sistema_cierre !== null ? 'S/ '.number_format((float) $cashbox->monto_sistema_cierre, 2) : '—' }}</td><td class="text-end text-nowrap tabular-nums">{{ $cashbox->monto_fisico_declarado !== null ? 'S/ '.number_format((float) $cashbox->monto_fisico_declarado, 2) : '—' }}</td><td><span class="badge rounded-pill {{ $cashbox->estado === 'abierta' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ \App\Support\SchoolLabels::value($cashbox->estado) }}</span></td></tr>@endforeach
-                </tbody></table></div>
+                <x-ui.table-shell><div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Caja</th><th>Sede</th><th>Cajero</th><th>Apertura</th><th>Cierre</th><th class="text-end">Sistema</th><th class="text-end">Declarado</th><th>Estado</th></tr></thead><tbody>
+                    @foreach($cajas as $cashbox)<tr><td class="tabular-nums">#{{ $cashbox->id }}</td><td>{{ $cashbox->sede?->nombre ?? $sede?->nombre }}</td><td>{{ $cashbox->cajero?->name ?? '—' }}</td><td class="tabular-nums">{{ $cashbox->fecha_apertura?->format('d/m/Y H:i') }}</td><td class="tabular-nums">{{ $cashbox->fecha_cierre?->format('d/m/Y H:i') ?? '—' }}</td><td class="text-end text-nowrap tabular-nums">{{ $cashbox->monto_sistema_cierre !== null ? 'S/ '.number_format((float) $cashbox->monto_sistema_cierre, 2) : '—' }}</td><td class="text-end text-nowrap tabular-nums">{{ $cashbox->monto_fisico_declarado !== null ? 'S/ '.number_format((float) $cashbox->monto_fisico_declarado, 2) : '—' }}</td><td><x-ui.badge :variant="$cashbox->estado === 'abierta' ? 'success' : 'neutral'">{{ \App\Support\SchoolLabels::value($cashbox->estado) }}</x-ui.badge></td></tr>@endforeach
+                </tbody></table></div></x-ui.table-shell>
             </div>
             <div class="tab-pane fade" id="tabReconciliation" role="tabpanel">
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Procesado</th><th>Banco</th><th>Archivo</th><th class="text-end">Registros</th><th class="text-end">Conciliados</th><th class="text-end">Observados</th><th class="text-end">Monto conciliado</th><th>Usuario</th></tr></thead><tbody>
+                <x-ui.table-shell><div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Procesado</th><th>Banco</th><th>Archivo</th><th class="text-end">Registros</th><th class="text-end">Conciliados</th><th class="text-end">Observados</th><th class="text-end">Monto conciliado</th><th>Usuario</th></tr></thead><tbody>
                     @foreach($lotes as $batch)<tr><td>{{ $batch->fecha_proceso?->format('d/m/Y H:i') }}</td><td>{{ $batch->banco }}</td><td>{{ $batch->nombre_archivo }}</td><td class="text-end tabular-nums">{{ number_format($batch->total_registros) }}</td><td class="text-end tabular-nums">{{ number_format($batch->registros_conciliados) }}</td><td class="text-end tabular-nums">{{ number_format($batch->registros_observados) }}</td><td class="text-end text-nowrap tabular-nums">S/ {{ number_format((float) $batch->monto_total_conciliado, 2) }}</td><td>{{ $batch->usuario?->name ?? '—' }}</td></tr>@endforeach
-                </tbody></table></div>
-                @if($lotes->isEmpty())<div class="cash-search-empty"><i class="fa-solid fa-building-columns"></i><strong>Aún no hay lotes conciliados</strong><span>La importación bancaria se habilitará en la siguiente iteración de tesorería.</span></div>@endif
+                </tbody></table></div></x-ui.table-shell>
+                @if($lotes->isEmpty())<x-ui.empty-state title="Aún no hay lotes conciliados" description="La importación bancaria se habilitará en la siguiente iteración de tesorería." icon="fa-solid fa-building-columns" />@endif
             </div>
         </div>
     </section>
@@ -60,9 +62,11 @@
             <label class="form-field"><span>Fecha del egreso *</span><input class="form-control" name="fecha_egreso" type="date" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required><span class="invalid-feedback"></span></label>
         </div></div><div class="modal-footer record-modal-footer"><span class="modal-footnote"><i class="fa-solid fa-receipt"></i> El egreso reducirá el efectivo esperado al cerrar la caja.</span><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary app-primary-button" data-expense-submit><i class="fa-solid fa-check me-2"></i>Guardar egreso</button></div></form>
     </div></div></div>
+    </div>
 @endsection
 
 @push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-treasury-social.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/datatables.net-bs5/2.3.8/css/dataTables.bootstrap5.min.css') }}">
 @endpush
 

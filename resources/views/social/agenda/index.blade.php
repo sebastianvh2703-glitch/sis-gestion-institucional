@@ -3,10 +3,14 @@
 @section('title', 'Agenda digital')
 
 @section('content')
-    <div class="module-heading social-heading">
-        <div><div class="eyebrow"><span class="eyebrow-line"></span> SOCIAL <span class="eyebrow-dot">·</span> ACOMPAÑAMIENTO</div><h1>Agenda <span class="heading-ampersand">digital</span></h1><p>Tareas, reconocimientos y avisos de cada estudiante, con lectura familiar trazable.</p></div>
-        @if($can_create)<button class="btn btn-primary app-primary-button" type="button" data-open-agenda><i class="fa-solid fa-plus me-2"></i>Nuevo registro</button>@endif
-    </div>
+    <div class="ui-treasury-social ui-ts-agenda">
+        <x-ui.page-header title="Agenda digital" description="Tareas, reconocimientos y avisos de cada estudiante, con lectura familiar trazable." eyebrow="Social · Acompañamiento" class="social-heading">
+            <x-slot:actions>
+                @if($can_create)
+                    <button class="btn btn-primary app-primary-button" type="button" data-open-agenda><i class="fa-solid fa-plus me-2"></i>Nuevo registro</button>
+                @endif
+            </x-slot:actions>
+        </x-ui.page-header>
 
     <section class="agenda-workspace">
         <form class="social-filter-bar agenda-filter-bar" method="GET" action="{{ route('social.agenda.index') }}">
@@ -21,11 +25,12 @@
                 @php
                     $typeLabels = ['tarea' => 'Tarea', 'conducta_positiva' => 'Conducta positiva', 'conducta_negativa' => 'Conducta negativa', 'incidencia_medica' => 'Incidencia médica', 'comunicado_aula' => 'Comunicado de aula', 'citacion' => 'Citación'];
                     $typeIcons = ['tarea' => 'fa-book-open', 'conducta_positiva' => 'fa-star', 'conducta_negativa' => 'fa-circle-exclamation', 'incidencia_medica' => 'fa-kit-medical', 'comunicado_aula' => 'fa-bullhorn', 'citacion' => 'fa-calendar-check'];
+                    $typeVariants = ['tarea' => 'info', 'conducta_positiva' => 'success', 'conducta_negativa' => 'danger', 'incidencia_medica' => 'danger', 'comunicado_aula' => 'info', 'citacion' => 'warning'];
                 @endphp
                 <article class="agenda-event-card agenda-event-{{ $event['tipo'] }}">
-                    <div class="agenda-event-icon"><i class="fa-solid {{ $typeIcons[$event['tipo']] ?? 'fa-calendar' }}"></i></div>
+                    <div class="agenda-event-icon rounded-circle"><i class="fa-solid {{ $typeIcons[$event['tipo']] ?? 'fa-calendar' }}"></i></div>
                     <div class="agenda-event-body">
-                        <div class="agenda-event-meta"><span class="agenda-type-pill">{{ $typeLabels[$event['tipo']] ?? ucfirst($event['tipo']) }}</span><time>{{ \Illuminate\Support\Carbon::parse($event['fecha_evento'])->format('d/m/Y') }}</time><span>{{ $event['seccion'] }}</span></div>
+                        <div class="agenda-event-meta"><x-ui.badge :variant="$typeVariants[$event['tipo']] ?? 'neutral'" class="agenda-type-pill">{{ $typeLabels[$event['tipo']] ?? ucfirst($event['tipo']) }}</x-ui.badge><time class="tabular-nums">{{ \Illuminate\Support\Carbon::parse($event['fecha_evento'])->format('d/m/Y') }}</time><span>{{ $event['seccion'] }}</span></div>
                         <h2>{{ $event['titulo'] }}</h2>
                         <p>{!! nl2br(e($event['descripcion'])) !!}</p>
                         <div class="agenda-event-footer"><span><i class="fa-solid fa-user-pen"></i> {{ $event['autor'] }} · {{ $event['estudiante'] }}</span>
@@ -39,7 +44,13 @@
                     </div>
                 </article>
             @empty
-                <div class="social-empty-state"><span><i class="fa-regular fa-calendar"></i></span><strong>No hay registros en esta selección</strong><p>Cuando el equipo publique una tarea o aviso, aparecerá aquí.</p></div>
+                <x-ui.empty-state title="No hay registros en esta selección" description="Cuando el equipo publique una tarea o aviso, aparecerá aquí." icon="fa-regular fa-calendar">
+                    <x-slot:actions>
+                        @if($can_create)
+                            <button class="btn btn-outline-primary" type="button" data-open-agenda><i class="fa-solid fa-plus me-2"></i>Nuevo registro</button>
+                        @endif
+                    </x-slot:actions>
+                </x-ui.empty-state>
             @endforelse
         </div>
         @if($events->hasPages())<div class="social-pagination">{{ $events->links() }}</div>@endif
@@ -65,7 +76,12 @@
             </div><div class="modal-footer record-modal-footer"><span class="modal-footnote"><i class="fa-solid fa-user-shield"></i> La confirmación queda vinculada al apoderado.</span><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary app-primary-button" type="submit" data-agenda-submit><i class="fa-solid fa-check me-2"></i>Guardar evento</button></div></form>
         </div></div></div>
     @endif
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-treasury-social.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('js/social/agenda.js') }}" defer></script>

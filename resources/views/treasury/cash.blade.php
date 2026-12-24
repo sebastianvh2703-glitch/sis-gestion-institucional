@@ -3,10 +3,10 @@
 @section('title', 'Caja y cobranza')
 
 @section('content')
-    <div class="module-heading treasury-heading">
-        <div><div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATIVA <span class="eyebrow-dot">·</span> TESORERÍA</div><h1>Caja <span class="heading-ampersand">y cobranza</span></h1><p>Recibe pagos, concilia saldos y emite comprobantes con trazabilidad.</p></div>
-        <span class="treasury-plan-stamp"><i class="fa-solid fa-lock-open"></i> Plan {{ $suscripcionActiva?->plan?->nombre ?? 'vigente' }}</span>
-    </div>
+    <div class="ui-treasury-social ui-ts-cash">
+        <x-ui.page-header title="Caja y cobranza" description="Recibe pagos, concilia saldos y emite comprobantes con trazabilidad." eyebrow="Administrativa · Tesorería" class="treasury-heading">
+            <x-slot:actions><x-ui.badge variant="info" class="treasury-plan-stamp"><i class="fa-solid fa-lock-open" aria-hidden="true"></i>Plan {{ $suscripcionActiva?->plan?->nombre ?? 'vigente' }}</x-ui.badge></x-slot:actions>
+        </x-ui.page-header>
 
     <section class="cashdesk-workspace" data-cash-workspace
         data-open-url="{{ $openUrl }}" data-close-url="{{ $closeUrl }}" data-summary-url="{{ $summaryUrl }}"
@@ -15,7 +15,7 @@
         @if(!$cashbox)
             <section class="cashbox-panel cashbox-closed-panel">
                 <div class="cashbox-mark"><i class="fa-solid fa-vault"></i></div>
-                <div class="cashbox-copy"><span class="section-kicker">CAJA DE LA SEDE ACTIVA</span><h2>Abre una caja para iniciar operaciones</h2><p>Solo puedes mantener una caja abierta a la vez. El efectivo esperado se calcula con el saldo inicial, cobros en efectivo y egresos.</p></div>
+                <div class="cashbox-copy"><span class="section-kicker">CAJA DE LA SEDE ACTIVA</span><x-ui.badge variant="neutral">Cerrada</x-ui.badge><h2>Abre una caja para iniciar operaciones</h2><p>Solo puedes mantener una caja abierta a la vez. El efectivo esperado se calcula con el saldo inicial, cobros en efectivo y egresos.</p></div>
                 <form class="cash-open-form" data-cash-open-form novalidate>
                     <label class="form-field"><span>Monto inicial *</span><div class="input-group"><span class="input-group-text">S/</span><input class="form-control" type="number" name="monto_inicial" min="0" step="0.01" value="0.00" required></div></label>
                     <label class="form-field"><span>Nota de apertura</span><input class="form-control" name="observaciones" maxlength="5000" placeholder="Fondo de caja, responsable…"></label>
@@ -25,8 +25,8 @@
         @else
             <section class="cashbox-panel cashbox-active-panel">
                 <div class="cashbox-active-icon"><i class="fa-solid fa-cash-register"></i></div>
-                <div class="cashbox-copy"><span class="section-kicker">CAJA ABIERTA · #{{ $cashbox->id }}</span><h2>{{ $cashbox->fecha_apertura?->format('d/m/Y H:i') }} <span class="badge rounded-pill bg-success-subtle text-success">Operativa</span></h2><p>Fondo inicial: S/ {{ $cashbox->monto_inicial }} · {{ auth()->user()->name }}</p></div>
-                <div class="cashbox-balance"><small>EFECTIVO ESPERADO</small><strong data-cash-estimate>S/ {{ $cash_estimate }}</strong><span>Actualizado al consultar el resumen</span></div>
+                <div class="cashbox-copy"><span class="section-kicker">CAJA ABIERTA · #<span class="tabular-nums">{{ $cashbox->id }}</span></span><h2>{{ $cashbox->fecha_apertura?->format('d/m/Y H:i') }} <x-ui.badge variant="success">Abierta · Operativa</x-ui.badge></h2><p>Fondo inicial: <span class="tabular-nums">S/ {{ $cashbox->monto_inicial }}</span> · {{ auth()->user()->name }}</p></div>
+                <x-ui.stat-card label="Efectivo esperado" :value="'S/ '.$cash_estimate" icon="fa-solid fa-vault" :value-attributes="['data-cash-estimate' => '']" hint="Actualizado al consultar el resumen" class="cashbox-balance" />
                 <form class="cash-close-form" data-cash-close-form novalidate>
                     <label class="form-field"><span>Efectivo contado *</span><div class="input-group"><span class="input-group-text">S/</span><input class="form-control" type="number" name="monto_fisico_declarado" min="0" step="0.01" required></div></label>
                     <label class="form-field"><span>Observación de cierre</span><input class="form-control" name="observaciones" maxlength="5000" placeholder="Diferencia, arqueo…"></label>
@@ -44,11 +44,11 @@
 
         @if($cash_history->isNotEmpty())
             <section class="records-panel cash-history-panel"><div class="records-toolbar"><div><span class="section-kicker">CONTROL DE CAJA</span><h2>Movimientos recientes de caja</h2></div><a class="btn btn-sm btn-outline-secondary" href="{{ route('treasury.movements.index') }}">Ver movimientos <i class="fa-solid fa-arrow-right ms-1"></i></a></div>
-                <div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Apertura</th><th>Cajero</th><th>Monto inicial</th><th>Cierre de sistema</th><th>Declarado</th><th>Estado</th></tr></thead><tbody>
+                <x-ui.table-shell><div class="table-responsive records-table-wrap"><table class="table records-table align-middle"><thead><tr><th>Apertura</th><th>Cajero</th><th>Monto inicial</th><th>Cierre de sistema</th><th>Declarado</th><th>Estado</th></tr></thead><tbody>
                     @foreach($cash_history as $history)
-                        <tr><td>{{ $history->fecha_apertura?->format('d/m/Y H:i') }}</td><td>{{ $history->cajero?->name ?? '—' }}</td><td>S/ {{ $history->monto_inicial }}</td><td>{{ $history->monto_sistema_cierre !== null ? 'S/ '.$history->monto_sistema_cierre : '—' }}</td><td>{{ $history->monto_fisico_declarado !== null ? 'S/ '.$history->monto_fisico_declarado : '—' }}</td><td><span class="badge rounded-pill {{ $history->estado === 'abierta' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ ucfirst($history->estado) }}</span></td></tr>
+                        <tr><td class="tabular-nums">{{ $history->fecha_apertura?->format('d/m/Y H:i') }}</td><td>{{ $history->cajero?->name ?? '—' }}</td><td class="tabular-nums">S/ {{ $history->monto_inicial }}</td><td class="tabular-nums">{{ $history->monto_sistema_cierre !== null ? 'S/ '.$history->monto_sistema_cierre : '—' }}</td><td class="tabular-nums">{{ $history->monto_fisico_declarado !== null ? 'S/ '.$history->monto_fisico_declarado : '—' }}</td><td><x-ui.badge :variant="$history->estado === 'abierta' ? 'success' : 'neutral'">{{ ucfirst($history->estado) }}</x-ui.badge></td></tr>
                     @endforeach
-                </tbody></table></div>
+                </tbody></table></div></x-ui.table-shell>
             </section>
         @endif
     </section>
@@ -79,7 +79,12 @@
             </form>
         </div></div>
     </div>
+    </div>
 @endsection
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-treasury-social.css') }}">
+@endpush
 
 @push('scripts')
     <script src="{{ asset('js/treasury/cash.js') }}" defer></script>

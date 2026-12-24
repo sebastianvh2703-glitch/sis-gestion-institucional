@@ -11,11 +11,11 @@
         })[character]);
         const formatMoney = (value) => Number(value ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const receiptStates = {
-            aceptado: ['Aceptado', 'bg-success-subtle text-success'],
-            rechazado: ['Rechazado', 'bg-danger-subtle text-danger'],
-            anulado: ['Anulado', 'bg-secondary-subtle text-secondary'],
-            anulado_comunicacion_baja: ['Anulado', 'bg-secondary-subtle text-secondary'],
-            pendiente_envio: ['Pendiente de envío', 'bg-warning-subtle text-warning-emphasis'],
+            aceptado: ['Aceptado', 'success'],
+            rechazado: ['Rechazado', 'danger'],
+            anulado: ['Anulado', 'neutral'],
+            anulado_comunicacion_baja: ['Anulado', 'neutral'],
+            pendiente_envio: ['Pendiente', 'warning'],
         };
         const receiptTable = document.querySelector('#treasuryReceiptsTable');
         const expenseTable = document.querySelector('#treasuryExpensesTable');
@@ -43,7 +43,7 @@
                     ? `<strong>S/ ${formatMoney(value)}</strong><small class="cell-muted">IGV S/ ${formatMoney(row.igv)}</small>` : value },
                 { data: 'estado_sunat', render: (value, type) => {
                     const state = receiptStates[value] ?? [value, 'bg-warning-subtle text-warning-emphasis'];
-                    return type === 'display' ? `<span class="badge rounded-pill ${state[1]}">${escapeHtml(state[0])}</span>` : value;
+                    return type === 'display' ? `<span class="ac-badge ac-badge--${state[1]}">${escapeHtml(state[0])}</span>` : value;
                 } },
                 { data: null, orderable: false, searchable: false, render: (_value, type, row) => {
                     if (type !== 'display') return '';
